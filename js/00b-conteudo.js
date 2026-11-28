@@ -292,6 +292,7 @@
     const abrir = (nome, quem) => {
       for (const [k2, v] of Object.entries(vistas)) v.hidden = k2 !== nome;
       raiz.dataset.vista = nome;
+      const sec = raiz.closest('.realm'); if (sec) sec.classList.toggle('vendo-mapa', nome === 'mapa');
       const alvo = nome === 'menu' ? (quem || lista.querySelector('a')) : vistas[nome].querySelector('.mi-voltar');
       if (alvo) alvo.focus({ preventScroll: true });
     };
@@ -306,7 +307,8 @@
         extra('Rever abertura', 'Ver de novo a abertura do Atlas', () => window.ABERTURA && window.ABERTURA.tocar(true), null, 'btnAbertura')].filter(Boolean));
     vistas.menu = el('nav', { class: 'mi-vista mi-principal', 'aria-label': 'Menu do portfólio' }, lista, legenda, extras);
     if (dest) { vistas.destaques = el('div', { class: 'mi-vista mi-sub', hidden: true }, dest, voltar(bDest)); }
-    if (desenho) { vistas.mapa = el('div', { class: 'mi-vista mi-sub mi-mapa', hidden: true }, desenho, voltar(bMapa)); }
+    /* o mapa ocupa a largura toda: o "Voltar" fica em cima, sempre à vista */
+    if (desenho) { vistas.mapa = el('div', { class: 'mi-vista mi-sub mi-mapa', hidden: true }, voltar(bMapa), desenho); }
     raiz.append(...Object.values(vistas));
     raiz.dataset.vista = 'menu';
     /* a legenda acompanha o mouse e o foco; setas para cima e para baixo andam pelo menu; Esc volta */
@@ -353,16 +355,15 @@
     return f;
   }
   /* uma atividade na trilha da área: linha curta; mostra o resumo ao passar o mouse e tudo quando o registro abre */
-  function itemTrilha(area, atv, k, visiveis) {
-    /* na linha: a disciplina (ou o tipo) e o trimestre (ou a data) */
+  function itemTrilha(area, atv, k, visiveis, alem) {
+    /* na linha: a disciplina (ou o tipo) e a data (o trimestre já está no título do grupo) */
     const d = atv.disciplinas, meta = [romano(k + 1), d.length ? d[0] + (d.length > 1 ? ' +' + (d.length - 1) : '') : (TIPOS[atv.tipo] || 'Outro')];
-    if (atv.trimestre) meta.push(atv.trimestre + 'º tri');
-    else if (atv.data) meta.push(dataBonita(atv.data));
+    if (!atv.trimestre && atv.data) meta.push(dataBonita(atv.data));
     const src = miniaturaDe(atv), ic = ICONE_TIPO[atv.tipo] || ICONE_TIPO.outro;
     const arte = () => el('span', { class: 'tr-mini tr-mini-arte', html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ic + '"/></svg>' });
     /* se a miniatura não carregar (sem internet, vídeo removido), volta o desenho do tipo */
     const mini = src ? el('span', { class: 'tr-mini' }, el('img', { src, alt: '', loading: 'lazy', decoding: 'async', onerror() { const s = this.parentNode; if (s && s.parentNode) s.replaceWith(arte()); } })) : arte();
-    return el('li', { class: 'tr-item' + (k >= visiveis ? ' alem' : '') + (atv.destaque ? ' destaque' : ''), style: '--i:' + k, 'data-disc': d.join('|') || null },
+    return el('li', { class: 'tr-item' + ((alem != null ? alem : k >= visiveis) ? ' alem' : '') + (atv.destaque ? ' destaque' : ''), style: '--i:' + k, 'data-disc': d.join('|') || null, 'data-tri': atv.trimestre || null },
       el('a', { class: 'tr-a', href: '#' + area.id + '/' + atv.id, 'data-area': area.id, 'data-atv': atv.id },
         mini,
         el('span', { class: 'tr-txt' },
@@ -385,9 +386,19 @@
     const resumo = primeiraFrase(a.descricao, 170);
     const idMais = 'reg-' + a.id + sufixo;
     const num = (q, um, varios) => el('li', null, el('b', null, String(q)), ' ' + (q === 1 ? um : varios));
-    const trilha = total ? el('ol', { class: 'trilha', 'aria-label': 'Atividades de ' + texto(a.materia) },
-      a.atividades.map((t, k) => itemTrilha(a, t, k, visiveis)),
-      extra > 0 ? el('li', { class: 'tr-mais' }, el('button', { type: 'button', onclick: () => alternar(true) }, `+ ${extra} ${extra === 1 ? 'atividade' : 'atividades'}`)) : null)
+    /* separadas por trimestre: um título para cada um; em cada trimestre aparecem as primeiras e o resto abre com "+ N" */
+    const tris = [...new Set(a.atividades.map(t => +t.trimestre || 0))].sort((x, y) => (x || 99) - (y || 99));
+    const porTri = tris.some(t => t > 0);
+    let escondidas = 0, k0 = 0;
+    const itens = [];
+    if (porTri) for (const tri of tris) {
+      const grupo = a.atividades.filter(t => (+t.trimestre || 0) === tri);
+      itens.push(el('li', { class: 'tr-tri', 'data-tri': tri || null }, tri ? tri + 'º trimestre' : 'Sem trimestre', el('span', { class: 'tr-tri-n' }, qtd(grupo.length, 'atividade', 'atividades'))));
+      grupo.forEach((t, j) => { const alem = j >= visiveis; if (alem) escondidas++; itens.push(itemTrilha(a, t, k0++, visiveis, alem)); });
+    } else { a.atividades.forEach((t, k) => itens.push(itemTrilha(a, t, k, visiveis))); escondidas = Math.max(0, extra); }
+    const trilha = total ? el('ol', { class: 'trilha' + (porTri ? ' por-tri' : ''), 'aria-label': 'Atividades de ' + texto(a.materia) + (porTri ? ', por trimestre' : '') },
+      itens,
+      escondidas > 0 ? el('li', { class: 'tr-mais' }, el('button', { type: 'button', onclick: () => alternar(true) }, `+ ${escondidas} ${escondidas === 1 ? 'atividade' : 'atividades'}`)) : null)
       : el('p', { class: 'vazio' }, comMarcadores('[As atividades desta matéria aparecem aqui.]'));
     const mais = el('div', { class: 'area-mais', id: idMais },
       el('div', { class: 'area-mais-in' },
@@ -408,6 +419,7 @@
       filtro.querySelectorAll('.filtro-b').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === filtroAtual)));
       trilha.classList.toggle('filtrada', !!filtroAtual);
       trilha.querySelectorAll('.tr-item').forEach(li => li.classList.toggle('fora', !!filtroAtual && !(li.dataset.disc || '').split('|').includes(filtroAtual)));
+      trilha.querySelectorAll('.tr-tri').forEach(h => { const resto = [...trilha.querySelectorAll('.tr-item')].filter(li => li.dataset.tri === h.dataset.tri && !li.classList.contains('fora')); h.classList.toggle('vazio', !resto.length); });
     }
     const partes = [
       el('p', { class: 'eyebrow' }, `Área ${romano(n)}`, a.titulo_area ? ' · ' : '', a.titulo_area ? comMarcadores(a.titulo_area) : null),
@@ -571,7 +583,7 @@
     /* o mapa 2D (js/00a-mundo.js): uma região por seção, na mesma ordem */
     try {
       const regioes = [{ id: 'inicio', nome: 'Início', tema: d._temas.inicio, variante: d._temas.variantes[0] },
-        ...d.areas.map((a, i) => ({ id: a.id, nome: texto(a.materia), tema: a.tema, variante: d._temas.variantes[i + 1] })),
+        ...d.areas.map((a, i) => ({ id: a.id, nome: texto(a.materia), tema: a.tema, variante: d._temas.variantes[i + 1], chefe: !!(a.jogo && a.jogo.chefe) })),
         ...(d.trajetoria ? [{ id: 'trajetoria', nome: 'Trajetória', tema: d.trajetoria.tema, variante: d._temas.variantes[d.areas.length + 1] }] : []),
         { id: 'sobre', nome: 'Sobre e contato', tema: d._temas.final, variante: d._temas.variantes[d._temas.variantes.length - 1] }];
       C.mundo = window.MUNDO ? MUNDO.gerar(regioes, 7) : null;
@@ -738,7 +750,7 @@
   }
 
   /* ---------- motor (cenários e jogo) ---------- */
-  const MOTOR = ['js/01-base.js', 'js/02-regioes.js', 'js/02b-salas.js', 'js/02d-enfeites.js', 'js/03-cenario.js', 'js/03b-hud.js', 'js/03c-vivos.js', 'js/04-jogo.js', 'js/04c-inimigos.js', 'js/04b-segredos.js', 'js/05-audio.js', 'js/05b-sons.js', 'js/06-loop.js', 'js/07-interface.js', 'js/08-pasta-recursos.js', 'js/08b-poderes.js', 'js/09-inicio.js'];
+  const MOTOR = ['js/01-base.js', 'js/02-regioes.js', 'js/02b-salas.js', 'js/02d-enfeites.js', 'js/03-cenario.js', 'js/03b-hud.js', 'js/03c-vivos.js', 'js/04-jogo.js', 'js/04c-inimigos.js', 'js/04b-segredos.js', 'js/05-audio.js', 'js/05b-sons.js', 'js/06-loop.js', 'js/07-interface.js', 'js/08-pasta-recursos.js', 'js/08b-poderes.js', 'js/08c-chefes.js', 'js/08d-moradores.js', 'js/09-inicio.js'];
   function carregarMotor() {
     for (const src of MOTOR) {
       const s = document.createElement('script');

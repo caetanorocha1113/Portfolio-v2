@@ -2,9 +2,9 @@
 
 Portfólio escolar apresentado como uma jornada por um mapa. Cada área do mapa é uma matéria, com as atividades, os projetos e os trabalhos dela.
 
-- **Mapa**: o mundo é um mapa 2D de salas, corredores e poços, como num metroidvania. Cada matéria é uma região; o caminho vai para os lados e para baixo. O início é um menu, como a tela de título de um jogo: as regiões viram itens (com a legenda do que há em cada uma), e Destaques e Mapa (o mapa desenhado) abrem no lugar dele. Um minimapa no canto mostra onde o personagem está.
+- **Mapa**: o mundo é um mapa 2D de salas, corredores e poços, como num metroidvania. Cada matéria é uma região; o caminho vai para os lados e para baixo. A primeira metade de cada matéria guarda as atividades do 1º trimestre e a segunda, as do 2º; no fim fica a arena do Guardião. O início é um menu, como a tela de título de um jogo: as regiões viram itens (com a legenda do que há em cada uma), e Destaques e Mapa (o mapa desenhado, em tela cheia) abrem no lugar dele. Um minimapa no canto mostra a área atual; no modo Jogo, a tecla M abre o mapa inteiro.
 - **Passeio**: o portfólio se lê rolando a página. Ao fundo, atrás do texto, o personagem atravessa o mapa sozinho (a rolagem vira distância no caminho) e a música toca como uma playlist.
-- **Jogo**: plataforma com teclado ou toque, explorando livremente o mesmo mapa. A história, os Guardiões de cada área e a trilha da jornada estão em construção.
+- **Jogo**: plataforma com teclado ou toque no mesmo mapa. No fim de cada matéria um Guardião (chefe) fecha a passagem: é preciso vencê-lo para seguir, e cada vitória libera poderes (salto duplo, garras, magias, super avanço…). Moradores contam a história: o Ancião e a Cartógrafa na vila, o Velho Mestre, o Guardião das Vozes e as larvas presas em potes. Os Guardiões ficam em `recursos/Bosses/chefes.json` e os moradores, com as falas, em `recursos/NPCs/npcs.json`.
 - **Conteúdo**: tudo o que se lê vem de [`conteudo/portfolio.json`](conteudo/portfolio.json). Mudar o arquivo muda o site. Veja [`conteudo/LEIA-ME.md`](conteudo/LEIA-ME.md).
 - **Pasta `recursos/`**: personagem, inimigos, fontes, fundos, sons e músicas do jogo. Coloque arquivos com os nomes certos e eles carregam sozinhos. Lista completa em [`recursos/LEIA-ME.md`](recursos/LEIA-ME.md).
 - **Abertura**: uma abertura de cinema desenhada a tinta antes do site (uma gota vira um livro, as páginas voam e viram o mapa do mundo, o título pousa no lugar), com os textos em `conteudo/portfolio.json` (`abertura`). Dá para pular; o botão "Rever abertura" toca de novo.
@@ -46,9 +46,11 @@ Abra http://localhost:8000. Para ver a abertura de novo, use http://localhost:80
 | `js/06-loop.js` | laço de animação e parallax |
 | `js/07-interface.js` | player de música no canto, modos, controles e Guia (com a lista do que a pasta `recursos/` carregou) |
 | `js/08-pasta-recursos.js` | carregamento automático da pasta `recursos/` |
-| `js/08b-poderes.js` | lista de poderes, estado (liberado/bloqueado) e painel |
+| `js/08b-poderes.js` | lista de poderes, quais valem desde o começo e quais cada Guardião libera, e o painel |
+| `js/08c-chefes.js` | os Guardiões: arenas, portões, as cinco lutas (tribunal, arcano, trupe, ninhada, agulha), barra de vida e cartão da vitória |
+| `js/08d-moradores.js` | os moradores (NPCs) e as conversas, as larvas presas nos potes e o mapa grande (tecla M) |
 | `js/09-inicio.js` | inicialização do motor |
-| `recursos/` | arquivos do jogo (fontes, personagem, inimigos, fundos, sons, músicas) |
+| `recursos/` | arquivos do jogo (fontes, personagem, inimigos, chefes, moradores, fundos, sons, músicas) |
 | `recursos/indice.json` | lista de todos os arquivos de `recursos/`, gerada sozinha pelo GitHub |
 | `ferramentas/gerar-indice.py` | gera o índice (o GitHub roda isso a cada envio; também dá para rodar à mão) |
 | `.github/workflows/indice.yml` | automação do GitHub que mantém o índice em dia |

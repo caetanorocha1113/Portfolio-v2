@@ -6,7 +6,8 @@
    Páginas: cada atividade vira uma página solta pelas salas da área; encostar pega, ▲ abre o detalhe.
    O que foi achado fica guardado no navegador (localStorage "atlas:achados"). */
 const SEGREDOS=WORLD.segredos||[];
-const ACH=(()=>{let a={};try{a=JSON.parse(localStorage.getItem('atlas:achados'))||{}}catch(e){}return{segredos:a.segredos||[],paginas:a.paginas||[],ovos:a.ovos||[]}})();
+/* chefes: Guardiões vencidos (js/08c-chefes.js) · larvas libertadas e conversas (js/08d-moradores.js) */
+const ACH=(()=>{let a={};try{a=JSON.parse(localStorage.getItem('atlas:achados'))||{}}catch(e){}return Object.assign({},a,{segredos:a.segredos||[],paginas:a.paginas||[],ovos:a.ovos||[],chefes:a.chefes||[],larvas:a.larvas||[],conversas:a.conversas||{}})})();
 function guardarAchados(){try{localStorage.setItem('atlas:achados',JSON.stringify(ACH))}catch(e){}}
 function todosPintores(){return[...new Set([PINTOR,PINTOR_F,...PINTORES].filter(Boolean))]}
 for(const g of SEGREDOS){g.aberto=ACH.segredos.includes(g.chave);g.golpes=0;g.tremor=0}
@@ -54,12 +55,16 @@ function montarCoisas(){COISAS.length=0;const areas=(window.CONTEUDO&&CONTEUDO.a
     const salas=g.salas.map(k=>WORLD.salas[k]).filter(s=>!s.secreta),H=WORLD.salas[g.principal],dir=g.dir||1;
     const px=chaoLivre(H,H.x+H.w/2-dir*H.w*.3);
     COISAS.push({tipo:'placa',reg:i,area:j,x:px,y:MUNDO.chaoEm(H,px),raio:130,tema:H.tema});
-    const cands=lugaresPagina(salas).filter(c=>Math.hypot(c.x-px,c.y-H.y-H.h)>360),r=rng(4242+i*31),usados=[];
-    a.atividades.forEach((atv,k)=>{let c=null;
-      for(let tent=0;tent<30&&cands.length;tent++){const q=cands.splice(Math.floor(r()*cands.length),1)[0];if(usados.every(u=>Math.hypot(u.x-q.x,u.y-q.y)>300)){c=q;break}}
-      if(!c){const x=chaoLivre(H,px+dir*(k+1)*190);c={x,y:MUNDO.chaoEm(H,x)-70}}
+    /* cada metade da terra guarda as páginas de um trimestre: o salão (e a gruta) o 1º; a câmara e a ala, o 2º */
+    const C=salas.find(s=>s.tipo==='camara')||H,r=rng(4242+i*31),usados=[],cands={};
+    for(const t of[1,2])cands[t]=lugaresPagina(salas.filter(s=>(s.tri||1)===t)).filter(c=>Math.hypot(c.x-px,c.y-H.y-H.h)>360);
+    const tris=[...new Set(a.atividades.map(t=>+t.trimestre===2?2:1))];
+    if(a.atividades.some(t=>+t.trimestre))for(const t of tris){const S=t===2?C:H,x=chaoLivre(S,S.x+(dir>0?170:S.w-170));COISAS.push({tipo:'marco',reg:i,area:j,tri:t,x,y:MUNDO.chaoEm(S,x),raio:0,tema:S.tema})}
+    a.atividades.forEach((atv,k)=>{const tri=+atv.trimestre===2?2:1,L=cands[tri].length?cands[tri]:cands[1];let c=null;
+      for(let tent=0;tent<30&&L.length;tent++){const q=L.splice(Math.floor(r()*L.length),1)[0];if(usados.every(u=>Math.hypot(u.x-q.x,u.y-q.y)>300)){c=q;break}}
+      if(!c){const S=tri===2?C:H,x=chaoLivre(S,S.x+S.w*(.35+.12*((k*3)%5)));c={x,y:MUNDO.chaoEm(S,x)-70}}
       usados.push(c);const id=a.id+'/'+atv.id;
-      COISAS.push({tipo:'pagina',reg:i,area:j,areaId:a.id,atv:atv.id,titulo:atv.titulo||'Atividade',n:k,x:c.x,y:c.y,raio:62,achada:ACH.paginas.includes(id),voo:-1})})});
+      COISAS.push({tipo:'pagina',reg:i,area:j,areaId:a.id,atv:atv.id,titulo:atv.titulo||'Atividade',n:k,tri:+atv.trimestre||0,x:c.x,y:c.y,raio:62,achada:ACH.paginas.includes(id),voo:-1})})});
   /* a trajetória (se existir) também tem a sua placa */
   const iT=WORLD.regioes.findIndex(g=>g.id==='trajetoria');if(iT>0&&CONTEUDO.painelTrajetoria){const g=WORLD.regioes[iT],H=WORLD.salas[g.principal],dir=g.dir||1,px=chaoLivre(H,H.x+H.w/2-dir*H.w*.3);COISAS.push({tipo:'placa',reg:iT,trajetoria:true,x:px,y:MUNDO.chaoEm(H,px),raio:130,tema:H.tema})}
   for(const g of SEGREDOS){const S=WORLD.salas[g.sala],x=chaoLivre(S,S.x+S.w/2);COISAS.push({tipo:'reliquia',chave:g.chave,reg:S.regiao,x,y:MUNDO.chaoEm(S,x),raio:120,seg:g,tema:S.tema})}}
@@ -99,8 +104,21 @@ function desenharReliquia(c,o,perto){const T=ROCHA_TEMA[temaDe(o.tema)],x=o.x,y=
   else if(k==='tecnico'){c.beginPath();c.rect(x-24,oy-20,48,36);c.fill();c.stroke();c.fillStyle='#0b1a10';c.fillRect(x-17,oy-13,34,22);c.fillStyle=(Math.floor(T_rel()*2)%2)?'#7dffa0':'#0b1a10';c.fillRect(x-12,oy+1,8,4);c.fillStyle='#ece6d8';c.beginPath();c.rect(x-8,oy+16,16,6);c.fill();c.stroke()}
   else{c.beginPath();for(let q=0;q<10;q++){const a=q/10*TAU-Math.PI/2,rr=q%2?9:22;q?c.lineTo(x+Math.cos(a)*rr,oy+Math.sin(a)*rr):c.moveTo(x+Math.cos(a)*rr,oy+Math.sin(a)*rr)}c.closePath();c.fill();c.stroke()}}
 const T_rel=()=>T;
+/* marco do trimestre: um estandarte de pano preso num poste, com o trimestre e quantas páginas dele já foram achadas */
+function desenharMarco(c,o){const Tm=ROCHA_TEMA[temaDe(o.tema)],x=o.x,y=o.y,lc=lcOf(o.reg),sw=Math.sin(T*1.3+o.tri)*3;
+  const pg=COISAS.filter(p=>p.tipo==='pagina'&&p.area===o.area&&(p.tri||1)===o.tri),ach=pg.filter(p=>p.achada).length;
+  c.save();c.lineJoin='round';c.lineCap='round';
+  c.strokeStyle=Tm.tinta;c.lineWidth=5;c.beginPath();c.moveTo(x,y+2);c.lineTo(x+1,y-210);c.stroke();c.strokeStyle=mix(Tm.pedra.base,Tm.pedra.light,.25);c.lineWidth=2.6;c.stroke();
+  c.strokeStyle=Tm.tinta;c.lineWidth=4;c.beginPath();c.moveTo(x-58,y-196);c.quadraticCurveTo(x,y-206,x+58,y-196);c.stroke();
+  c.beginPath();c.moveTo(x-52,y-196);c.lineTo(x-50+sw*.4,y-92);c.lineTo(x-26+sw,y-74);c.lineTo(x+sw*.6,y-90);c.lineTo(x+26+sw,y-74);c.lineTo(x+50+sw*.4,y-92);c.lineTo(x+52,y-196);c.closePath();
+  c.fillStyle=mix(Tm.pedra.dark,lc,.16);c.fill();c.strokeStyle=Tm.tinta;c.lineWidth=3;c.stroke();
+  c.strokeStyle=rgba(lc,.5);c.lineWidth=1.4;c.beginPath();c.moveTo(x-40,y-186);c.lineTo(x-38+sw*.4,y-100);c.moveTo(x+40,y-186);c.lineTo(x+38+sw*.4,y-100);c.stroke();
+  c.fillStyle=rgba(lc,.9);c.font=`700 34px ${FONTE_TITULO()}`;c.textAlign='center';c.textBaseline='middle';c.fillText(o.tri+'º',x+sw*.3,y-160);
+  c.font=`600 13px ${FONTE_TITULO()}`;c.fillStyle=rgba('#ece6d8',.85);c.fillText('TRIMESTRE',x+sw*.4,y-131);
+  c.font=`600 12px ${FONTE_TITULO()}`;c.fillStyle=rgba(lc,.75);c.fillText(ach+' / '+pg.length,x+sw*.5,y-110);
+  dotAt(lc,x,y-150,90,.08);c.restore()}
 /* aviso "▲ Ler" escrito à mão em cima da coisa */
-function desenharAviso(o,Z,TX,TY){const sx=(o.x*Z+TX)/FD,sy=((o.y-(o.tipo==='placa'?186:150))*Z+TY)/FD,txt=o.tipo==='placa'?'Ler a placa':'Examinar';
+function desenharAviso(o,Z,TX,TY){const alto=o.tipo==='placa'?186:o.tipo==='morador'&&typeof alturaMorador==='function'?alturaMorador(o.npc)+44:150,sx=(o.x*Z+TX)/FD,sy=((o.y-alto)*Z+TY)/FD,txt=o.tipo==='placa'?'Ler a placa':o.tipo==='morador'?'Conversar':'Examinar';
   fc.save();fc.setTransform(FD,0,0,FD,0,0);fc.globalAlpha=.94;fc.font=`600 15px ${FONTE_TITULO()}`;fc.textAlign='center';fc.textBaseline='middle';
   const w=fc.measureText('▲  '+txt).width+26;fc.fillStyle='rgba(6,5,10,.72)';fc.beginPath();fc.ellipse(sx,sy,w/2,17,0,0,TAU);fc.fill();
   fc.strokeStyle='rgba(232,224,207,.75)';fc.lineWidth=1.4;fc.beginPath();fc.moveTo(sx-w/2+8,sy+12);fc.quadraticCurveTo(sx,sy+16+Math.sin(T*3)*1.5,sx+w/2-8,sy+11);fc.stroke();
@@ -109,6 +127,7 @@ function desenharCoisas(Z,TX,TY){const jogo=MODE==='play',x0=CAM.x-VW*.75,x1=CAM
   fc.save();fc.setTransform(Z,0,0,Z,TX,TY);fc.globalCompositeOperation='source-over';fc.globalAlpha=1;
   for(const o of COISAS){if(o.x<x0||o.x>x1||o.y<y0||o.y>y1)continue;
     if(o.tipo==='placa')desenharPlaca(fc,o,o===pertoCoisa?1:0);
+    else if(o.tipo==='marco')desenharMarco(fc,o);
     else if(!jogo)continue;
     else if(o.tipo==='pagina'){if(!o.achada||o.voo>=0)desenharPagina(fc,o)}
     else if(o.tipo==='reliquia'&&o.seg.aberto)desenharReliquia(fc,o,o===pertoCoisa?1:0)}
@@ -127,17 +146,18 @@ function atualizarCoisas(dt){for(const g of SEGREDOS)g.tremor=Math.max(0,g.tremo
   for(const o of COISAS){if(Math.abs(o.x-PL.x)>400||Math.abs(o.y-PL.y)>400)continue;const d=Math.hypot(o.x-PL.x,(o.y-(o.tipo==='pagina'?0:40))-(PL.y-40));
     if(o.tipo==='pagina'){if(!o.achada&&d<o.raio)pegarPagina(o);continue}
     if(o.tipo==='reliquia'&&!o.seg.aberto)continue;
+    if(o.tipo==='morador'&&(!o.npc.ativo||!o.npc.vis))continue;
     if(d<o.raio&&d<bd){bd=d;pertoCoisa=o}}
   const up=!!inp.up,agora=performance.now();
   if(((up&&!upAntes)||agora<cimaAte)&&!paused){if(pertoCoisa&&(PL.on||Math.abs(PL.vy)<80)){cimaAte=0;interagir(pertoCoisa)}else if(ultimoAchado&&agora<achadoAte){cimaAte=0;lerAchado()}}
   upAntes=up}
 addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.repeat||MODE!=='play'||paused||typing(e)||detalheAberto())return;
   if(pertoCoisa){interagir(pertoCoisa);e.preventDefault()}else if(ultimoAchado&&performance.now()<achadoAte){lerAchado();e.preventDefault()}});
-function interagir(o){if(o.tipo==='placa')abrirPainelArea(o.trajetoria?'trajetoria':o.area);else if(o.tipo==='reliquia')abrirOvo(o)}
+function interagir(o){if(o.tipo==='placa')abrirPainelArea(o.trajetoria?'trajetoria':o.area);else if(o.tipo==='reliquia')abrirOvo(o);else if(o.tipo==='morador'&&typeof falarCom==='function')falarCom(o.npc)}
 function pegarPagina(o){o.achada=true;o.voo=0;const id=o.areaId+'/'+o.atv;if(!ACH.paginas.includes(id)){ACH.paginas.push(id);guardarAchados()}
   sfx('coleta');burst(o.x,o.y,'#fff3d6',16,220);mostrarAchado(o);hudGame()}
 function mostrarAchado(o){const el=document.getElementById('achado');if(!el)return;ultimoAchado=o;achadoAte=performance.now()+7000;
-  el.querySelector('.ac-n').textContent=`Página ${paginasAchadas()} de ${totalPaginas()} · ${roman[o.reg]} · ${REGS[o.reg].nome}`;
+  el.querySelector('.ac-n').textContent=`Página ${paginasAchadas()} de ${totalPaginas()} · ${roman[o.reg]} · ${REGS[o.reg].nome}`+(o.tri?` · ${o.tri}º trimestre`:'');
   el.querySelector('.ac-t').textContent=o.titulo;el.hidden=false;requestAnimationFrame(()=>el.classList.add('on'));
   clearTimeout(mostrarAchado.h);mostrarAchado.h=setTimeout(fecharAchado,7000)}
 function fecharAchado(){const el=document.getElementById('achado');if(!el)return;el.classList.remove('on');setTimeout(()=>{if(!el.classList.contains('on'))el.hidden=true},450)}

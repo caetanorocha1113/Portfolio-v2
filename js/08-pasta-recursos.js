@@ -1,5 +1,7 @@
 /* ---------- automatic loading from the recursos/ folder ---------- */
-/* Drop files with the names below into recursos/ and they load by themselves. Full list: recursos/LEIA-ME.md */
+/* Drop files with the names below into recursos/ and they load by themselves. Full list: recursos/LEIA-ME.md
+   Bosses/chefes.json e NPCs/npcs.json: as fichas são lidas aqui (loadFolder); os quadros de cada Guardião e de cada morador
+   carregam só quando o jogador chega perto (js/08c-chefes.js e js/08d-moradores.js) e aparecem nos grupos "Chefes" e "NPCs" do Guia. */
 const RES='recursos/';
 const ENEMY_FILES=[['besouro','crawler'],['mosca','flyer'],['saltador','hopper'],['aranha','spider'],['sentinela','sentinel'],['pendente','dropper'],['agua-viva','jelly']];
 const SFX_FILES=[['pulo','pulo'],['salto-duplo','salto_duplo'],['pouso','pouso'],['passo','passo'],['golpe','golpe'],['acerto','acerto'],['dano','dano'],['coleta','coleta'],['avanco','avanco'],['morte','morte'],['inimigo-morre','inimigo_morre']];
@@ -113,6 +115,9 @@ async function loadFolder(){const note=(grupo,arquivo,ok,nota)=>FOLDER.push({gru
   for(const[file,k]of SFX_FILES)jobs.push((async()=>{const f=await probe('sons/'+file,EXT.som);if(!f)return SOM_PADRAO[k]&&INDEX?null:note('Sons','sons/'+file+'.ogg (ou .mp3 .wav)',null);
     try{ASSETS.sfx[k]=await decodeAudio(f.blob);note('Sons',f.file,true)}catch(e){note('Sons',f.file,false,'não consegui ler o áudio')}})());
   jobs.push(carregarMusicas(note));
+  /* chefes e NPCs: aqui só as fichas; os quadros carregam quando a pessoa chega perto (js/08c-chefes.js, js/08d-moradores.js) */
+  if(typeof carregarFichasChefes==='function')jobs.push(carregarFichasChefes());
+  if(typeof carregarFichasMoradores==='function')jobs.push(carregarFichasMoradores());
   jobs.push(carregarHud(note));
   await Promise.all(jobs);
   carregarSonsPasta(note).then(()=>renderFolderStatus());
@@ -205,14 +210,14 @@ async function carregarSonsPasta(note){if(!INDEX)return;
   for(const[k,f,rot]of fila){const b=await grab(f);if(!b){note('Sons',f,false,'não encontrei o arquivo');continue}
     try{ASSETS.sfx[k]=await decodeAudio(b);note('Sons',f,true,rot)}catch(e){note('Sons',f,false,'não consegui ler o áudio')}}}
 function renderFolderStatus(){const ul=$('folderList');if(!ul)return;ul.innerHTML='';
-  for(const g of['Índice','Fontes','Personagem','Inimigos','Fundos','Sons','Músicas']){const items=FOLDER.filter(x=>x.grupo===g);if(!items.length)continue;const li=document.createElement('li'),b=document.createElement('b'),sub=document.createElement('ul');b.textContent=g;li.append(b,sub);
+  for(const g of['Índice','Fontes','Personagem','Inimigos','Chefes','NPCs','HUD','Fundos','Sons','Músicas']){const items=FOLDER.filter(x=>x.grupo===g);if(!items.length)continue;const li=document.createElement('li'),b=document.createElement('b'),sub=document.createElement('ul');b.textContent=g;li.append(b,sub);
     items.sort((a,c)=>a.arquivo.localeCompare(c.arquivo)).forEach(x=>{const s=document.createElement('li');s.className=x.ok?'ok':x.ok===false?'bad':'off';s.textContent=(x.ok?'✓ ':x.ok===false?'✕ ':'· ')+x.arquivo+(x.nota?' — '+x.nota:'');sub.appendChild(s)});ul.appendChild(li)}
   if(!FOLDER_FOUND||!FOLDER.some(x=>x.ok!==null)){const p=document.createElement('li');p.className='off';p.textContent=FOLDER_FOUND?'A pasta existe, mas ainda não tem arquivos com os nomes da lista.':'Pasta recursos/ não encontrada aqui. Ela funciona no GitHub Pages e no servidor local; na prévia do claude.ai ela não existe.';ul.prepend(p)}}
 function preferRegionTrack(){const k=faixaDaArea(Math.max(0,lastIdx));if(SET.follow&&k>=0&&!MUS.playing&&MUS.idx!==k){MUS.idx=k;MUS.pos=0;uiPlayer()}}
 
 
 /* magia: fere as criaturas dentro da área (o escudo não segura; a concha fechada e quem está escondido, sim) */
-function magiaEm(dentro){for(const list of ENEMIES)for(const e of list){if(!e.vis||e.dead>0||e.k==='jelly'||e.esconde)continue;const b=enemyBox(e);if(!dentro(b))continue;
+function magiaEm(dentro){if(typeof magiaChefes==='function')magiaChefes(dentro);for(const list of ENEMIES)for(const e of list){if(!e.vis||e.dead>0||e.k==='jelly'||e.esconde)continue;const b=enemyBox(e);if(!dentro(b))continue;
   const r=ferirInimigo(e,2,{tipo:'magia',dir:PL.face,x:PL.x});if(r==='nada')continue;if(r==='bloqueio'){sfx('bloqueio',.7);continue}
   spawnFx('efeito_acerto',b.x,b.y,PL.face);if(r==='morte'){sfx('inimigo_morre');if(!e.temp)dropFrags(b.x,b.y,4)}}}
 const PODER_ACAO={
@@ -240,8 +245,9 @@ const PODER_ACAO={
     PL.hp=Math.min(PL.max,PL.hp+1);hudGame();sfx('coleta');
   },
   corrida(){
-    PL.sdashCharge=.35;heroAnimName='';
+    /* começa a carregar; o disparo acontece ao soltar L (js/04-jogo.js) */
+    if(PL.sdash>0||PL.sdashCharge>0)return;
+    PL.sdashCharge=.001;PL.sdashPronto=false;heroAnimName='';
     sfx('corrida_carga',.8);
-    setTimeout(()=>{if(MODE==='play'&&PL.dead<=0){PL.sdash=.45;PL.sdashCharge=0;PL.vx=PL.face*980*K;PL.vy=0;spawnFx('efeito_disparo',PL.x,PL.y-32*K,PL.face);sfx(ASSETS.sfx.corrida_disparo?'corrida_disparo':'avanco')}},350);
   }
 };

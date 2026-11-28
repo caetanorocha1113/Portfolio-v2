@@ -34,7 +34,7 @@ onmessage = e => {
       const s = M.salas[m.sala], out = { tipo: 'fundo', sala: m.sala, rs: m.rs }, transf = [];
       for (const camada of ['longe', 'perto']) {
         const d = m[camada], cv = new OffscreenCanvas(Math.ceil(d.bw * d.rb), Math.ceil(d.bh * d.rb)), c = cv.getContext('2d');
-        if (camada === 'longe') { pintarFundoLonge(c, s, d.bw, d.bh, d.rb, FUNDOS_DONO[s.regiao]); postFX(cv, c, d.rb, 'back', s.id * 7 + 3, VAR[s.regiao]); }
+        if (camada === 'longe') { pintarFundoLonge(c, s, d.bw, d.bh, d.rb, FUNDOS_DONO[s.regiao], s.regiaoAcima != null ? FUNDOS_DONO[s.regiaoAcima] : null); postFX(cv, c, d.rb, 'back', s.id * 7 + 3, VAR[s.regiao]); }
         else pintarFundoPerto(c, s, d.bw, d.bh, d.rb);
         const bmp = cv.transferToImageBitmap();
         out[camada] = { bmp, bw: d.bw, bh: d.bh };

@@ -14,7 +14,10 @@ usarMapa(WORLD);
 const mcv=document.getElementById('mundo'),mc=mcv.getContext('2d');
 const CAM={x:0,y:0,ok:false};let ZOOM=1,VW=1440,VH=820,RS=1;
 const PAR_LONGE=.35,PAR_PERTO=.62,PFRENTE=1.22;
-function viewSetup(){const old=RS;VH=innerWidth>=innerHeight?820:1000;ZOOM=innerHeight/VH;VW=innerWidth/ZOOM;RS=clamp(ZOOM*FD,.55,1.2);
+/* afastar a câmera (lutas com os Guardiões): só muda o quanto se vê; os blocos já pintados são reaproveitados */
+let ZOOM_BASE=1,AFASTA=1;
+function afastarCamera(f){AFASTA=f;ZOOM=ZOOM_BASE*f;VW=innerWidth/ZOOM;VH=innerHeight/ZOOM}
+function viewSetup(){const old=RS;VH=innerWidth>=innerHeight?820:1000;ZOOM_BASE=innerHeight/VH;ZOOM=ZOOM_BASE*AFASTA;VH=innerHeight/ZOOM;VW=innerWidth/ZOOM;RS=clamp(ZOOM_BASE*FD,.55,1.2);
   mcv.width=Math.round(innerWidth*FD);mcv.height=Math.round(innerHeight*FD);
   if(Math.abs(old-RS)>.04){limparBlocos();limparFundos()}}
 
@@ -24,7 +27,7 @@ let PINTOR=null,PINTOR_F=null,PINTORES=[],emVoo=0,fundoEmVoo=0,vezPintor=0;
 const MAX_BLOCOS=matchMedia('(pointer:coarse)').matches?26:44;
 function criarPintor(){try{if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined'||location.protocol==='file:')return null;
     const w=new Worker(CONTEUDO.comVersao?CONTEUDO.comVersao('js/02c-pintor.js'):'js/02c-pintor.js');w.onmessage=recebePintor;w.onerror=e=>{console.warn('Portfólio: pintor indisponível, pintando na página',e.message||e);PINTOR=PINTOR_F=null;PINTORES=[];emVoo=fundoEmVoo=0;blocos.forEach(b=>{b.pedido=false});fundos.forEach(f=>{f.pedido=false})};
-    w.postMessage({tipo:'mundo',regioes:REGS.map(g=>({id:g.id,nome:g.nome,tema:g.tema,variante:g.variante})),semente:7});return w}catch(e){return null}}
+    w.postMessage({tipo:'mundo',regioes:REGS.map(g=>({id:g.id,nome:g.nome,tema:g.tema,variante:g.variante,chefe:g.chefe})),semente:7});return w}catch(e){return null}}
 function recebePintor(e){const m=e.data;
   if(m.tipo==='bloco'){emVoo=Math.max(0,emVoo-1);const[k,id]=m.chave.split('#'),b=blocos.get(k);if(b&&b.id==id&&Math.abs(m.rs-RS)<.001){b.img=m.bmp;b.pronto=true;b.rapido=null}else if(m.bmp.close)m.bmp.close()}
   else if(m.tipo==='fundo'){fundoEmVoo=Math.max(0,fundoEmVoo-1);const f=fundos.get(m.sala);if(f&&Math.abs(m.rs-RS)<.001){f.longe=m.longe;f.perto=m.perto;f.pronto=true}else{m.longe.bmp.close&&m.longe.bmp.close();m.perto.bmp.close&&m.perto.bmp.close()}}
@@ -57,7 +60,7 @@ function fundoDe(s){let f=fundos.get(s.id);if(!f){f={pronto:false,pedido:false,u
     if(fundos.size>14){const v=[...fundos.entries()].sort((a,b)=>a[1].uso-b[1].uso);for(let q=0;q<fundos.size-14;q++){const[id,o]=v[q];for(const k of['longe','perto'])if(o[k]&&o[k].bmp&&o[k].bmp.close)o[k].bmp.close();fundos.delete(id)}}}
   f.uso=usoTick;return f}
 function pintarFundoAqui(s,f){const out={};for(const camada of['longe','perto']){const d=medidasFundo(s,camada==='longe'?PAR_LONGE:PAR_PERTO),cv=novoCanvas(d.bw*d.rb,d.bh*d.rb),c=cv.getContext('2d');
-    try{if(camada==='longe'){pintarFundoLonge(c,s,d.bw,d.bh,d.rb,ASSETS.bg[s.regiao]);postFX(cv,c,d.rb,'back',s.id*7+3,VARIANTE[s.regiao])}else pintarFundoPerto(c,s,d.bw,d.bh,d.rb)}catch(e){console.warn('fundo',e)}
+    try{if(camada==='longe'){pintarFundoLonge(c,s,d.bw,d.bh,d.rb,ASSETS.bg[s.regiao],s.regiaoAcima!=null?ASSETS.bg[s.regiaoAcima]:null);postFX(cv,c,d.rb,'back',s.id*7+3,VARIANTE[s.regiao])}else pintarFundoPerto(c,s,d.bw,d.bh,d.rb)}catch(e){console.warn('fundo',e)}
     out[camada]={bmp:cv,bw:d.bw,bh:d.bh}}f.longe=out.longe;f.perto=out.perto;f.pronto=true}
 function rerenderRegion(i){for(const s of WORLD.salas)if(s.regiao===i){const f=fundos.get(s.id);if(f){for(const k of['longe','perto'])if(f[k]&&f[k].bmp&&f[k].bmp.close)f[k].bmp.close();fundos.delete(s.id)}}enviarFundoDono(i)}
 /* ask for what the camera needs (nearest first); without a Worker, paint one thing per frame here */
@@ -112,10 +115,12 @@ const map=document.getElementById('map'),mapEls=[...map.querySelectorAll('a')];
 let lastIdx=-1,maxIdx=0;
 const visitadas=new Set(),caminhoMini=new Map();
 const mini=document.getElementById('minimapa'),mic=mini?mini.getContext('2d'):null;
-/* minimapa a tinta: contorno das salas com o traço da abertura (js/00-tinta.js), a área atual em dourado e o viajante como uma luz */
+/* minimapa a tinta: a área atual (e um pouco das vizinhas), com o traço da abertura (js/00-tinta.js), a área em dourado
+   e o viajante como uma luz. O mapa inteiro abre na tecla M (js/08d-moradores.js). */
 let miniTam='',miniMoldura=null,miniFerv=0;
 function desenharMinimapa(px,py,reg){if(!mic||!mini.clientWidth)return;const D=Math.min(devicePixelRatio||1,2),W=mini.clientWidth,H=mini.clientHeight;if(mini.width!==Math.round(W*D)){mini.width=Math.round(W*D);mini.height=Math.round(H*D)}
-  const L=WORLD.limites,esc=Math.min((W-22)/(L.x1-L.x0),(H-22)/(L.y1-L.y0)),ox=(W-(L.x1-L.x0)*esc)/2-L.x0*esc,oy=(H-(L.y1-L.y0)*esc)/2-L.y0*esc,tam=W+'x'+H;
+  const rg=REGS[clamp(reg|0,0,REGS.length-1)],cx=rg.caixa||WORLD.limites,mg=650,bx0=cx.x0-mg,by0=cx.y0-mg,bx1=cx.x1+mg,by1=cx.y1+mg;
+  const esc=Math.min((W-22)/(bx1-bx0),(H-22)/(by1-by0)),ox=(W-(bx1-bx0)*esc)/2-bx0*esc,oy=(H-(by1-by0)*esc)/2-by0*esc,tam=W+'x'+H+':'+rg.i;
   if(tam!==miniTam){miniTam=tam;caminhoMini.clear();const{bez}=TINTA,m=4;
     miniMoldura=[{p:bez([m,m+1],[W*.35,m-1],[W*.65,m+2],[W-m,m],10),w:1.8,sd:31},{p:bez([W-m+1,m-2],[W-m-1,H*.35],[W-m+2,H*.65],[W-m,H-m+2],10),w:1.8,sd:32},
       {p:bez([W-m+2,H-m],[W*.65,H-m+1],[W*.35,H-m-1],[m-2,H-m],10),w:1.8,sd:33},{p:bez([m,H-m+2],[m+1,H*.65],[m-1,H*.35],[m+1,m-2],10),w:1.8,sd:34}]}
@@ -123,11 +128,16 @@ function desenharMinimapa(px,py,reg){if(!mic||!mini.clientWidth)return;const D=M
   mic.setTransform(D,0,0,D,0,0);mic.clearRect(0,0,W,H);
   mic.globalAlpha=1;mic.fillStyle='rgba(6,5,10,.62)';mic.beginPath();mic.moveTo(5,6);mic.lineTo(W-5,5);mic.lineTo(W-6,H-5);mic.lineTo(6,H-6);mic.closePath();mic.fill();
   for(const T of miniMoldura)TINTA.traco(mic,T,1,.6,'#e8e0cf',miniFerv,hudCalmo);
-  for(const s of WORLD.salas){if(salaFechada(s))continue;const vis=visitadas.has(s.id),cur=s.regiao===reg;let M=caminhoMini.get(s.id);
+  mic.save();mic.beginPath();mic.rect(7,7,W-14,H-14);mic.clip();
+  for(const s of WORLD.salas){if(salaFechada(s)||s.x>bx1||s.x+s.w<bx0||s.y>by1||s.y+s.h<by0)continue;const vis=visitadas.has(s.id),cur=s.regiao===reg;let M=caminhoMini.get(s.id);
     if(!M){const pts=contornoSala(s).pts.filter((p,k)=>k%5===0).map(([x,y])=>[ox+x*esc,oy+(s.ceu?Math.max(y,s.y+s.h*.55):y)*esc]),q=TINTA.chaikin(pts,true),P=new Path2D();q.forEach(([x,y],k)=>k?P.lineTo(x,y):P.moveTo(x,y));P.closePath();
       M={P,T:{p:q,w:1.15,sd:s.id*3.7,aberto:true,trem:.35}};caminhoMini.set(s.id,M)}
     mic.globalAlpha=1;mic.fillStyle=cur?'rgba(242,212,155,.2)':vis?'rgba(232,224,207,.1)':'rgba(232,224,207,.035)';mic.fill(M.P);
     TINTA.traco(mic,M.T,1,cur?.95:vis?.6:.28,cur?'#f2d49b':'#e8e0cf',miniFerv,hudCalmo)}
+  /* a arena do Guardião: uma coroa pequena (riscada depois da vitória) */
+  if(typeof CHEFES!=='undefined')for(const b of CHEFES){const S=b.sala;if(S.x>bx1||S.x+S.w<bx0||S.y>by1||S.y+S.h<by0)continue;const x=ox+(S.x+S.w/2)*esc,y=oy+(S.y+S.h*.55)*esc,v=b.estado==='vencido'||b.q.aberto;
+    mic.fillStyle=v?'rgba(232,224,207,.35)':'rgba(255,138,122,.9)';mic.beginPath();mic.moveTo(x-6,y+3);mic.lineTo(x-7,y-5);mic.lineTo(x-3,y-1);mic.lineTo(x,y-7);mic.lineTo(x+3,y-1);mic.lineTo(x+7,y-5);mic.lineTo(x+6,y+3);mic.closePath();mic.fill()}
+  mic.restore();
   const x=ox+px*esc,y=oy+py*esc,g=mic.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'rgba(255,246,220,.95)');g.addColorStop(.35,'rgba(255,236,190,.45)');g.addColorStop(1,'rgba(255,236,190,0)');
   mic.globalAlpha=1;mic.fillStyle=g;mic.beginPath();mic.arc(x,y,9,0,TAU);mic.fill();mic.fillStyle='#fffaf0';mic.beginPath();mic.arc(x,y,2.2,0,TAU);mic.fill()}
 

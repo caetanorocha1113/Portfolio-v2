@@ -1,0 +1,155 @@
+{
+  "npcs": [
+    {
+      "id": "anciao",
+      "pasta": "Elderbug",
+      "nome": "O Ancião",
+      "olha_esquerda": true,
+      "animacoes": {
+        "parado": "Idle (Left)",
+        "parado_direita": "Idle (Right)",
+        "falar": "Talk (Left)",
+        "falar_direita": "Talk (Right)",
+        "virar": "Turn",
+        "flor": "Flower",
+        "alcancar": "Reach",
+        "tremer": "Shiver"
+      },
+      "fps": { "padrao": 8, "falar": 10, "falar_direita": 10, "virar": 12, "flor": 6, "alcancar": 12 },
+      "repetir": { "parado": true, "parado_direita": true, "falar": true, "falar_direita": true, "flor": true, "tremer": true },
+      "falas": {
+        "primeira": [
+          "Ah… um viajante. Faz tempo que ninguém desce por aquela fenda.",
+          "Você sabe o que aconteceu, não sabe? O Atlas se partiu. Cada página caiu lá embaixo e virou uma terra.",
+          "Cada terra tem um Guardião. Ele fecha a passagem para a próxima e só abre para quem o vencer.",
+          "Desça pela fenda no fim da vila. Vá com calma, e volte inteiro."
+        ],
+        "progresso": [
+          "Sinto o Atlas mais pesado. Já são {vencidos} de {total} páginas de volta.",
+          "A próxima terra é {proxima}. Quem guarda a passagem de lá é {guardiao}."
+        ],
+        "comeco": [
+          "A primeira terra é {proxima}. Quem guarda a passagem de lá é {guardiao}.",
+          "Se cair, não desanime. Todo viajante cai algumas vezes antes de aprender o caminho."
+        ],
+        "larvas": [
+          "As larvas que você soltou não param de brincar aqui na praça. Faz bem ver alguém feliz."
+        ],
+        "fim": [
+          "As cinco páginas voltaram. Eu quase não acreditava.",
+          "Guardei isto para quando chegasse a hora: uma flor da superfície, a última que sobrou.",
+          "O que falta ler está no fundo do mapa, na Estrada dos Anos."
+        ]
+      }
+    },
+    {
+      "id": "cartografa",
+      "pasta": "Iselda",
+      "nome": "A Cartógrafa",
+      "olha_esquerda": true,
+      "animacoes": {
+        "parado": "Idle",
+        "olhar": "Look Right",
+        "falar": "Talk Convo (Start)",
+        "falar_fim": "Talk Convo (End)",
+        "loja": "Talk Shop (Start)",
+        "loja_fim": "Talk Shop (End)"
+      },
+      "fps": { "padrao": 8, "olhar": 8, "falar": 10, "loja": 10 },
+      "repetir": { "parado": true },
+      "falas": {
+        "primeira": [
+          "Olá! Estou desenhando o mapa das terras de baixo, mas elas mudam toda vez que eu olho.",
+          "Leve esta cópia. Ela se completa sozinha por onde você passa. Aperte M para abrir.",
+          "Cada terra tem duas metades: na primeira ficam as páginas do 1º trimestre; na segunda, as do 2º. O Guardião espera embaixo, no fim."
+        ],
+        "depois": [
+          "Você já passou por {salas} de {totalSalas} salas. O mapa está ficando bonito.",
+          "Se uma parede tiver trincas, bata nela. Os mapas não mostram o que está escondido."
+        ]
+      }
+    },
+    {
+      "id": "mestre",
+      "pasta": "Sly",
+      "nome": "O Velho Mestre",
+      "olha_esquerda": true,
+      "animacoes": {
+        "tonto": "Dazed",
+        "acordar": "Wake",
+        "levantar": "Rise",
+        "parado": "Idle (Left)",
+        "parado_direita": "Idle (Right)",
+        "virar": "Turn",
+        "reverencia": "Bow",
+        "rezar": "Pray",
+        "sentado": "Sit Idle"
+      },
+      "fps": { "padrao": 8, "tonto": 6, "acordar": 8, "levantar": 10, "reverencia": 8, "sentado": 6 },
+      "repetir": { "tonto": true, "parado": true, "parado_direita": true, "sentado": true },
+      "falas": {
+        "tonto": [
+          "Hm?… Ah! Desculpe, devo ter cochilado no meio da praça.",
+          "Os Guardiões das Eras me derrubaram antes que eu chegasse perto. Três de uma vez, imagine.",
+          "Obrigado por me acordar. Vou voltar para a vila. Quando ganhar um poder novo, me procure: eu explico como se usa."
+        ],
+        "vila": [
+          "Cada Guardião guarda um poder. Vença, e ele é seu.",
+          "Venha, deixe-me ver o que você já sabe fazer."
+        ],
+        "novo": [
+          "Ah, {poder}! Bela conquista. Deixe-me explicar como se usa."
+        ]
+      }
+    },
+    {
+      "id": "encenador",
+      "pasta": "Troupe Master Grimm",
+      "nome": "O Guardião das Vozes",
+      "olha_esquerda": true,
+      "animacoes": {
+        "parado": "Idle (Left)",
+        "parado_direita": "Idle (Right)",
+        "surgir": "Teleport In",
+        "sumir": "Teleport Out",
+        "reverencia": "Bow",
+        "mao": "Hand (Out)",
+        "estalo": "Hand (Click)"
+      },
+      "fps": { "padrao": 10, "parado": 10, "surgir": 12, "sumir": 14, "reverencia": 10 },
+      "repetir": { "parado": true, "parado_direita": true },
+      "falas": {
+        "encontro": [
+          "Ora, ora. Uma plateia, enfim.",
+          "Nesta terra cada palavra é uma cena, e toda cena pede um ato final.",
+          "Desça quando estiver pronto. O palco já está montado, e eu detesto atrasos."
+        ]
+      }
+    },
+    {
+      "id": "larva",
+      "pasta": "Grub",
+      "nome": "Larva",
+      "olha_esquerda": true,
+      "animacoes": {
+        "parado": "Idle",
+        "chorar": "Cry",
+        "virar": "Turn",
+        "livre": "Freed",
+        "casa_pular": "Home Bounce",
+        "casa_olhar": "Home Look",
+        "casa_acenar": "Home Wave"
+      },
+      "fps": { "padrao": 10, "parado": 10, "chorar": 10, "livre": 14, "casa_acenar": 12 },
+      "repetir": { "parado": true, "chorar": true, "casa_pular": true, "casa_olhar": true, "casa_acenar": true },
+      "falas": {
+        "livre": [
+          "(A larva se espreguiça, dá três pulinhos e sai correndo para a vila.)"
+        ],
+        "casa": [
+          "(A larva acena, feliz.)"
+        ]
+      }
+    }
+  ]
+}

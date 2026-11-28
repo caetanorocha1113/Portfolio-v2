@@ -44,6 +44,9 @@ const temaDe=nome=>ROCHA_TEMA[nome]?nome:'cinzaraiz';
 let MAPA_P=null;
 function usarMapa(m){MAPA_P=m;CONTORNOS.clear();PEDRAS.clear()}
 /* sala secreta ainda fechada: para a pintura ela é rocha (a parede da vizinha fica inteira, com traço de tinta) */
+/* tema num ponto da sala: o poço entre duas terras ainda tem, em cima, o tema da terra de onde se vem
+   (a troca acontece aos poucos, numa faixa sorteada por pedra, sem linha reta) */
+function temaNaAltura(s,y,seed){if(!s.temaAcima)return temaDe(s.tema);const f=(y-s.y)/Math.max(1,s.h),k=.3+.34*((((seed||0)*0.6180339887)%1+1)%1);return temaDe(f<k?s.temaAcima:s.tema)}
 function salaFechada(s){if(!s.secreta||!MAPA_P||!MAPA_P.segredos)return false;for(const g of MAPA_P.segredos)if(g.sala===s.id)return!g.aberto;return false}
 /* quando um segredo abre, o contorno da sala e o da vizinha mudam */
 function abrirSegredoPintura(id){const g=MAPA_P&&MAPA_P.segredos&&MAPA_P.segredos.find(q=>q.sala===id);if(!g)return;g.aberto=true;for(const k of[g.sala,g.viz]){CONTORNOS.delete(k);PEDRAS.delete(k)}}
@@ -99,15 +102,15 @@ function pintarBloco(c,X,Y,S,rs,salas,rapido){
   c.fillStyle=TB.fundo;c.fillRect(X-2,Y-2,S+4,S+4);
   /* versão rápida (enquanto a completa é pintada): pedras, recorte, traço de tinta e aro do chão, sem veios, sombra nem enfeites */
   if(rapido){
-    for(const s of salas){const T=ROCHA_TEMA[temaDe(s.tema)],P=T.pedra;
-      for(const p of pedrasDaSala(s)){if(p.f>1||p.x<X-p.rx-20||p.x>X+S+p.rx+20||p.y<Y-p.rx-20||p.y>Y+S+p.rx+20)continue;const r=rng(p.s);
+    for(const s of salas){
+      for(const p of pedrasDaSala(s)){if(p.f>1||p.x<X-p.rx-20||p.x>X+S+p.rx+20||p.y<Y-p.rx-20||p.y>Y+S+p.rx+20)continue;const r=rng(p.s),T=ROCHA_TEMA[temaNaAltura(s,p.y,p.s)],P=T.pedra;
         c.beginPath();bolha(c,r,p.x,p.y,p.rx,p.ry,p.a,5+(p.s%2));c.fillStyle=p.f===0?mix(P.base,P.light,.08):mix(P.base,P.dark,.5);c.fill();c.strokeStyle=T.tinta;c.lineWidth=p.f===0?3.2:2.4;c.stroke()}}
     c.globalCompositeOperation='destination-out';c.beginPath();for(const s of salas)tracarContorno(c,contornoSala(s).pts);c.fill();c.globalCompositeOperation='source-over';
     c.lineJoin='round';c.lineCap='round';
     for(const s of salas){const T=ROCHA_TEMA[temaDe(s.tema)],C=contornoSala(s);if(C.caixa[0]>X+S+40||C.caixa[2]<X-40||C.caixa[1]>Y+S+40||C.caixa[3]<Y-40)continue;
       c.strokeStyle=T.tinta;c.lineWidth=6.5;c.beginPath();for(const tr of trechosBorda(C))tracarTrecho(c,tr);c.stroke();
       c.strokeStyle=T.aro;c.lineWidth=3;c.globalAlpha=.85;c.beginPath();for(const tr of trechosBorda(C,t=>t==='chao'))tracarTrecho(c,tr.map(p=>[p[0],p[1]+3.5]));c.stroke();c.globalAlpha=1;
-      for(const p of s.plataformas){if(p.x<X-300||p.x>X+S+300||p.y<Y-300||p.y>Y+S+200)continue;pintarPlataforma(c,p,temaDe(s.tema),rng(4441+((p.x*7+p.y)|0)))}}
+      for(const p of s.plataformas){if(p.x<X-300||p.x>X+S+300||p.y<Y-300||p.y>Y+S+200)continue;pintarPlataforma(c,p,temaNaAltura(s,p.y,p.x|0),rng(4441+((p.x*7+p.y)|0)))}}
     return}
   /* veios na rocha funda (sorteados por célula do mundo, para continuarem de um bloco para o outro) */
   {const CEL=512;c.strokeStyle=mix(TB.fundo,TB.pedra.base,.5);c.lineCap='round';c.globalAlpha=.5;
@@ -115,8 +118,8 @@ function pintarBloco(c,X,Y,S,rs,salas,rapido){
       for(let k=0;k<2;k++){const x=gx*CEL+r()*CEL,y=gy*CEL+r()*CEL,L=120+r()*260,a=(r()-.5)*.8,mx=(r()-.5)*40,my=(r()-.5)*40;c.lineWidth=2+r()*3;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a)*L*.5+mx,y+Math.sin(a)*L*.5+my,x+Math.cos(a)*L,y+Math.sin(a)*L);c.stroke()}}
     c.globalAlpha=1}
   /* pedras embutidas */
-  for(const s of salas){const T=ROCHA_TEMA[temaDe(s.tema)],P=T.pedra;
-    for(const p of pedrasDaSala(s)){if(p.x<X-p.rx-20||p.x>X+S+p.rx+20||p.y<Y-p.rx-20||p.y>Y+S+p.rx+20)continue;const r=rng(p.s);
+  for(const s of salas){
+    for(const p of pedrasDaSala(s)){if(p.x<X-p.rx-20||p.x>X+S+p.rx+20||p.y<Y-p.rx-20||p.y>Y+S+p.rx+20)continue;const r=rng(p.s),T=ROCHA_TEMA[temaNaAltura(s,p.y,p.s)],P=T.pedra;
       c.beginPath();bolha(c,r,p.x,p.y,p.rx,p.ry,p.a,5+(p.s%2));c.fillStyle=p.f===0?mix(P.base,P.light,.04+r()*.1):p.f===1?mix(P.base,P.dark,.4+r()*.2):mix(P.dark,T.fundo,.5);c.fill();
       c.strokeStyle=T.tinta;c.lineWidth=p.f===0?3.2:2.4;c.stroke();
       if(p.f<2){c.strokeStyle=rgba(P.light,p.f===0?.26:.12);c.lineWidth=2.2;c.beginPath();c.ellipse(p.x,p.y,p.rx*.62,p.ry*.55,p.a,Math.PI*1.05,Math.PI*1.7);c.stroke()}}}
@@ -137,12 +140,12 @@ function pintarBloco(c,X,Y,S,rs,salas,rapido){
   for(const s of salas){const tm=temaDe(s.tema),t=TEMA_IDS.indexOf(tm),C=contornoSala(s);if(C.caixa[0]>X+S+500||C.caixa[2]<X-500||C.caixa[1]>Y+S+700||C.caixa[3]<Y-700)continue;
     vestirBorda(c,s,tm,C,X,Y,S);
     for(const v of s.vagas){if(v.x<X-560||v.x>X+S+560||v.y<Y-900||v.y>Y+S+700)continue;try{enfeite(c,tm,t,v,s)}catch(e){console.warn('enfeite',tm,v.tipo,e)}}
-    for(const p of s.plataformas){if(p.x<X-300||p.x>X+S+300||p.y<Y-300||p.y>Y+S+200)continue;pintarPlataforma(c,p,tm,rng(4441+((p.x*7+p.y)|0)))}}
+    for(const p of s.plataformas){if(p.x<X-300||p.x>X+S+300||p.y<Y-300||p.y>Y+S+200)continue;pintarPlataforma(c,p,s.temaAcima?temaNaAltura(s,p.y,p.x|0):tm,rng(4441+((p.x*7+p.y)|0)))}}
 }
 
 /* mato e musgo no chão; estalactites, raízes e cristais no teto */
-function vestirBorda(c,s,tm,C,X,Y,S){const T=ROCHA_TEMA[tm],P=C.pts;
-  for(let k=0;k<P.length;k++){const[x,y,t]=P[k];if(!(x>X-60&&x<X+S+60&&y>Y-160&&y<Y+S+160))continue;
+function vestirBorda(c,s,tm0,C,X,Y,S){const P=C.pts;
+  for(let k=0;k<P.length;k++){const[x,y,t]=P[k];if(!(x>X-60&&x<X+S+60&&y>Y-160&&y<Y+S+160))continue;const tm=s.temaAcima?temaNaAltura(s,y,k*7+3):tm0,T=ROCHA_TEMA[tm];
     /* sorteio por ponto: o mesmo desenho em qualquer bloco que o mostre */
     const r=rng(s.id*7919+k*977+17),q=r(),q2=r(),q3=r();
     if(t==='chao'&&k%2===0){
@@ -231,14 +234,22 @@ function enfeite(c,tm,t,v,s){const r=rng(v.seed),u=v.s,P=REG[t].p,x=v.x,y=v.y,T=
 
 /* ---------- fundo de uma sala, em duas camadas ---------- */
 /* longe: o tema pintado (js/02-regioes.js) com névoa */
-function pintarFundoLonge(c,s,bw,bh,rb,bgAsset){const tm=temaDe(s.tema),t=TEMA_IDS.indexOf(tm),R=REG[t],T=ROCHA_TEMA[tm];
+/* o poço entre duas terras: o fundo da terra de cima vai sumindo até a metade (a de baixo aparece por trás) */
+function fundoDeDuasTerras(c,s,pintar){pintar(c,s.tema);if(!s.temaAcima||temaDe(s.temaAcima)===temaDe(s.tema))return;
+  const W=c.canvas.width,H=c.canvas.height,tmp=novoCanvas(W,H),t=tmp.getContext('2d');pintar(t,s.temaAcima);
+  t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='destination-in';const g=t.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.2,'rgba(0,0,0,1)');g.addColorStop(.42,'rgba(0,0,0,.55)');g.addColorStop(.66,'rgba(0,0,0,0)');t.fillStyle=g;t.fillRect(0,0,W,H);
+  c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.drawImage(tmp,0,0);c.restore()}
+function pintarFundoLonge(c,s,bw,bh,rb,bgAsset,bgAcima){fundoDeDuasTerras(c,s,(cc,tema)=>pintarFundoLongeTema(cc,s,tema,bw,bh,rb,tema===s.tema?bgAsset:bgAcima))}
+function pintarFundoPerto(c,s,bw,bh,rb){fundoDeDuasTerras(c,s,(cc,tema)=>pintarFundoPertoTema(cc,s,tema,bw,bh,rb))}
+function pintarFundoLongeTema(c,s,tema,bw,bh,rb,bgAsset){const tm=temaDe(tema),t=TEMA_IDS.indexOf(tm),R=REG[t],T=ROCHA_TEMA[tm];
   c.setTransform(rb,0,0,rb,0,0);
   if(bgAsset&&bgAsset.img&&bgAsset.cfg.modo!=='sobrepor')drawBg(c,bgAsset,bw,bh);
   else{try{R.back(c,bw,bh,rng(7919*(s.id+1)+11),1.15,R.p);DETAIL[t](c,bw,bh,rng(5557*(s.id+1)),1.15,R.p)}catch(e){console.warn('fundo',tm,e)}if(bgAsset&&bgAsset.img)drawBg(c,bgAsset,bw,bh)}
   fog(c,bw,bh*.55,bh*.5,T.nevoa,.18);fog(c,bw,bh*.9,bh*.3,T.nevoa,.22);
   const g=c.createLinearGradient(0,0,0,bh);g.addColorStop(0,'rgba(2,2,4,.45)');g.addColorStop(.45,'rgba(2,2,4,.05)');g.addColorStop(1,'rgba(2,2,4,.35)');c.fillStyle=g;c.fillRect(0,0,bw,bh)}
 /* perto: silhuetas orgânicas do tema (colunas de pedra, arcos, árvores, cogumelos, cristais), mais escuras */
-function pintarFundoPerto(c,s,bw,bh,rb){const tm=temaDe(s.tema),t=TEMA_IDS.indexOf(tm),P=REG[t].p,T=ROCHA_TEMA[tm],r=rng(s.id*4243+9);
+function pintarFundoPertoTema(c,s,tema,bw,bh,rb){const tm=temaDe(tema),t=TEMA_IDS.indexOf(tm),P=REG[t].p,T=ROCHA_TEMA[tm],r=rng(s.id*4243+9);
   c.setTransform(rb,0,0,rb,0,0);const cor=mix(T.fundo,T.nevoa,.42),cor2=mix(T.fundo,T.nevoa,.26),chao=bh*.86;
   /* colunas e formações de rocha */
   for(let k=0;k<5;k++){const x=r()*bw,w=60+r()*140,h=bh*(.3+r()*.55),topo=r()<.5;c.fillStyle=k%2?cor:cor2;c.beginPath();

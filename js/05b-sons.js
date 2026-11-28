@@ -23,6 +23,8 @@ const emCombate=()=>T-COMBATE.ultimo<6;
 function faixaDesejada(i){
   const L=MUS.list;
   if(MODE==='play'){
+    /* luta com um Guardião: a música dele (o campo "musica" do recursos/Bosses/chefes.json) */
+    const ch=typeof chefeAtivo==='function'&&chefeAtivo();if(ch&&ch.faixa>=0)return ch.faixa;
     const sala=WORLD.salaEm(PL.x,PL.y-40);
     if(sala&&sala.secreta){const s=L.findIndex(t=>t.segredo);if(s>=0)return s}
     if(emCombate()){const s=L.findIndex(t=>t.combateDe&&t.combateDe.includes(i));if(s>=0)return s}

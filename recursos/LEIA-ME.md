@@ -3,7 +3,7 @@
 Coloque aqui os seus arquivos com **exatamente** os nomes abaixo. O site carrega tudo sozinho ao abrir, sem configurar nada.
 
 > Não apague este `LEIA-ME.md`: o site procura por ele para saber que a pasta existe.
-> Nomes sempre em minúsculas, sem acento e sem espaço.
+> Nomes sempre em minúsculas, sem acento e sem espaço. As pastas de desenhos com nomes próprios (`inimigos/`, `Bosses/`, `NPCs/`) podem ter qualquer nome: o arquivo `.json` de cada uma diz qual pasta é de quem.
 
 Para conferir o que foi encontrado, abra o site, clique em **Guia** e veja a aba **Pasta recursos** (a lista fica no fim):
 ✓ carregou · ainda não colocado · ✕ arquivo com problema.
@@ -229,6 +229,7 @@ O comportamento `teto` só funciona em temas com teto (todos menos `cinzaraiz`).
 | `esporo` | fixo no chão; acorda e solta esporos que flutuam atrás do jogador e estouram | Sporg | 520 |
 | `nuvem` | flutua devagar; perto do jogador, infla e solta uma nuvem tóxica em volta (`nuvem`: a animação da nuvem) | Fungoon | 200 |
 | `flutuar` | só flutua para cima e para baixo | Uoma | não reage |
+| `conjurar` | fica no lugar; ao ver o jogador, some (`sumir`) e reaparece perto dele (`surgir`), prepara (`preparar`) e conjura (`atacar`) um orbe que persegue devagar (use `"projetil_tipo": "esporo"`; o orbe quebra com a espada) | Soul Twister | 640 |
 | `pular` | anda pulando; quando vê o jogador, pula na direção dele | — | 340 |
 | `parado` | fica no lugar, vira para quem chega perto e, com `atacar`, golpeia | — | 260 |
 | `voar` | voa de um lado para o outro, oscilando | — | não reage |
@@ -425,6 +426,76 @@ O medidor de luz e as máscaras de vida do modo Jogo. Tudo opcional: sem estes a
 - Todos os quadros na **mesma escala**, com a máscara **no meio da imagem**: o site desenha cada quadro centrado no lugar da máscara. Quadros maiores (como os de `quebrar`, com os cacos caindo) só precisam de mais espaço transparente em volta.
 - O tamanho na tela sai da altura do quadro de referência (`cheia`, ou o 1º de `brilho`, ou `vazia`).
 - Os quadros que estão aqui foram recortados da folha `fundos/PC _ Computer - Hollow Knight - UI - Masks.png`, e `alma.png` é uma cópia de `fundos/Soul_Meter.png`. As imagens originais continuam em `fundos/`.
+
+## 8. Chefes (Guardiões) — `recursos/Bosses/`
+
+Cada matéria termina numa **arena**, embaixo da câmara do 2º trimestre. No modo Jogo, quem cai nela enfrenta o Guardião da matéria: o buraco de cima se fecha e a saída, no chão do outro lado da arena, só abre quando ele cai. Vencer libera os poderes da matéria (o campo `jogo.poder_recompensa` em `conteudo/portfolio.json`) e abre o caminho para a terra seguinte. No Passeio nada trava: o Guardião aparece calmo na arena.
+
+Uma pasta por chefe (uma subpasta por animação, quadros `1.png`, `2.png`…), descrita em `Bosses/chefes.json`:
+
+```json
+{
+  "chefes": [
+    {
+      "area": "humanas",
+      "pasta": "Mantis Lords",
+      "nome": "Os Guardiões das Eras",
+      "subtitulo": "Guardiões de Humanas",
+      "luta": "tribunal",
+      "vida": 10,
+      "musica": "29 Mantis Lords",
+      "olha_esquerda": false,
+      "animacoes": { "trono": "Throne Idle", "investida": "Dash", "…": "…" },
+      "fps": { "padrao": 14, "investida": 18 },
+      "repetir": { "trono": true, "investida": true }
+    }
+  ]
+}
+```
+
+| Campo | O que faz |
+|---|---|
+| `area` | o id da matéria (`humanas`, `matematica`, `linguagens`, `natureza`, `tecnico`) |
+| `pasta` | a pasta dentro de `Bosses/` |
+| `nome`, `subtitulo` | o nome grande que aparece no começo da luta e o texto pequeno em cima dele |
+| `luta` | o jeito de lutar (abaixo). Cada um usa os seus papéis de animação |
+| `vida` | quantos golpes de espada ele aguenta (a magia tira 2). No `tribunal`, `vida` é do primeiro juiz e `vida_fase2` de cada um dos outros dois |
+| `musica` | a faixa de `musicas/` que toca durante a luta (nome do arquivo, sem a extensão) |
+| `olha_esquerda` | `true` se os quadros desenham o chefe virado para a esquerda |
+| `animacoes` | papel → subpasta (ou lista de subpastas tocadas em sequência). Começando por `inimigos/`, `Bosses/` ou `NPCs/`, vale o caminho a partir de `recursos/` (o Guardião do Número usa os orbes do Soul Twister assim) |
+| `fps`, `repetir` | quadros por segundo e quais papéis tocam em laço (`padrao` vale para os outros) |
+| `escala` | aumenta ou diminui o desenho (`1` = a mesma escala do personagem) |
+| `brilho` | quanto o desenho clareia para não sumir no fundo (padrão `0.1`) |
+| `filhote` | (`ninhada`) a pasta, no `inimigos.json`, do filhote que ela solta |
+
+**Lutas** (o roteiro de cada uma está em `js/08c-chefes.js`):
+
+| `luta` | Como é | Papéis principais |
+|---|---|---|
+| `tribunal` | três juízes num balcão. Um desce e luta sozinho (investida rente ao chão, queda do alto com a lança, foice atirada da parede); caído, os outros dois descem juntos | `trono`, `levantar`, `gesto`, `sair_trono`, `chegar_investida`, `preparar_investida`, `investida`, `fim_investida`, `sair_investida`, `chegar_queda`, `queda`, `pouso_queda`, `sair_queda`, `chegar_parede`, `pronto_parede`, `arremesso`, `sair_parede`, `morte`, `sair_morte`, `ferido_trono`, `gesto_triplo`, `reverencia` |
+| `arcano` | some e aparece; solta orbes que perseguem, investe na horizontal e cai do alto com uma onda no chão. Na metade da vida fica tonto e volta mais rápido | `parado`, `teleporte`, `conjurar`, `preparar_investida`, `investida`, `preparar_queda`, `queda`, `impacto`, `atordoar`, `atordoado`, `fugir`, `morte_inicio`, `morte_ar`, `morte`, `orbe_surge`, `orbe`, `orbe_fim` |
+| `trupe` | some e reaparece em cena: investida do alto e pelo chão, cortes e um golpe para cima que solta chamas, morcegos de fogo e espinhos no chão. A cada terço da vida, o balão de fogo | `parado`, `reverencia`, `rugido`, `surgir`, `sumir`, `preparar_ar`, `ar`, `preparar_chao`, `chao`, `preparar_corte`, `corte`, `fim_corte`, `preparar_gancho`, `gancho`, `fim_gancho`, `preparar_balao`, `balao`, `preparar_magia`, `magia`, `morcego`, `capa`, `espinho_aviso`, `espinho`, `espinho_volta`, `atordoado`, `explodir`, `morcego_voo` |
+| `ninhada` | dorme num canto; acordada, investe contra o jogador e quica entre o chão e o teto. Na metade da vida solta filhotes; ao cair, estoura e solta mais | `dormir`, `acordar`, `voar`, `preparar_investida`, `investida`, `fim_investida`, `subir`, `descer`, `fim_pancada`, `cair`, `tremer`, `borbulhar`, `estourar` |
+| `agulha` | rápida: investida, agulha que vai e volta presa num fio, salto com investida do alto, esfera de fios. Na metade da vida também se defende (bater nela nessa hora provoca um contra-ataque) e solta farpas que ficam no ar | `parado`, `floreio`, `preparar_pulo`, `pulo`, `pouso`, `pouso_forte`, `preparar_investida`, `investida`, `fim_investida`, `preparar_ar`, `ar`, `preparar_arremesso`, `arremesso`, `fim_arremesso`, `agulha`, `preparar_esfera`, `esfera`, `bola`, `fim_esfera`, `preparar_contra`, `guarda`, `fim_contra`, `preparar_contragolpe`, `contragolpe`, `fim_contragolpe`, `preparar_farpas`, `farpas`, `fim_farpas`, `farpa`, `farpa_quebra`, `atordoada`, `ferida` |
+
+- Os quadros de cada chefe só carregam quando o jogador chega perto da matéria dele (o site abre mais rápido).
+- Sem `chefes.json`, ou sem os quadros de um chefe, a passagem daquela matéria fica aberta e os poderes dela valem: o jogo nunca trava por falta de arquivo.
+- O que já foi vencido fica guardado no navegador. Para recomeçar a jornada, apague os dados do site no navegador.
+
+## 9. NPCs (moradores) — `recursos/NPCs/`
+
+Os moradores que contam a história, descritos em `NPCs/npcs.json`: id, pasta, nome, animações (como nos chefes) e as **falas**. Os lugares de cada um ficam no código (`js/08d-moradores.js`):
+
+| `id` | Quem é | Onde fica | Falas (`falas`) |
+|---|---|---|---|
+| `anciao` | o Ancião da vila: conta o começo da história e comenta o progresso | na vila | `primeira`, `comeco`, `progresso`, `larvas`, `fim` |
+| `cartografa` | a Cartógrafa: completa o mapa grande (tecla **M**) com todas as terras abertas | na vila | `primeira`, `depois` |
+| `mestre` | o Velho Mestre: caído no salão de Humanas; acordado, volta para a vila e explica cada poder novo | Humanas, depois a vila | `tonto`, `vila`, `novo` |
+| `encenador` | o Guardião das Vozes: aparece antes da arena de Linguagens, faz a reverência e some | câmara de Linguagens | `encontro` |
+| `larva` | uma larva presa num pote na gruta de cada matéria. Dois golpes quebram o pote; libertada, vai morar na vila. As cinco juntas dão uma máscara de vida a mais | grutas, depois a vila | `livre`, `casa` |
+
+- As falas aceitam marcadores trocados na hora: `{vencidos}`, `{total}`, `{proxima}`, `{guardiao}`, `{salas}`, `{totalSalas}`, `{larvas}` e `{poder}`.
+- Conversa: **▲** ou **E** perto do morador; **▲**, **E**, espaço ou clique passam para a próxima fala.
 
 ---
 

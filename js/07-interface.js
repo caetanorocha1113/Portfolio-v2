@@ -10,6 +10,17 @@ function mostrarTituloArea(i){const el=$('tituloArea');if(!el)return;const g=REG
   el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(mostrarTituloArea.t);mostrarTituloArea.t=setTimeout(()=>el.classList.remove('on'),3600)}
 /* hand-drawn lines tremble a little, like drawn animation (about 8 times a second) */
 {const tr=document.getElementById('tremorRuido');if(tr&&!reduce){let k=0;setInterval(()=>{if(document.hidden)return;k=(k+1)%4;tr.setAttribute('seed',String(k+1))},125)}}
+/* véu de tinta: escurece o cenário, faz a troca (fn) no escuro e clareia de novo.
+   o.ate: segura escuro enquanto a condição for falsa (por exemplo, enquanto a página ainda rola), até o.max ms */
+function veuDeTinta(fn,o){const v=$('veu');o=o||{};if(!v||reduce){fn();return}
+  clearTimeout(veuDeTinta.t1);clearTimeout(veuDeTinta.t2);clearInterval(veuDeTinta.i);veuDeTinta.ativo=true;
+  v.classList.remove('saindo');v.classList.add('on');
+  veuDeTinta.t1=setTimeout(()=>{try{fn()}catch(e){console.warn(e)}const ini=performance.now();
+    veuDeTinta.i=setInterval(()=>{if(o.ate&&!o.ate()&&performance.now()-ini<(o.max||1200))return;clearInterval(veuDeTinta.i);try{if(o.depois)o.depois()}catch(e){}
+      veuDeTinta.t2=setTimeout(()=>{v.classList.add('saindo');v.classList.remove('on');veuDeTinta.ativo=false},o.segura??260)},60)},270)}
+/* abre a cena devagar a partir do escuro (depois de cair e voltar) */
+function veuAbrir(){const v=$('veu');if(!v||reduce)return;v.classList.remove('saindo');v.style.transition='none';v.classList.add('on');void v.offsetWidth;v.style.transition='';
+  clearTimeout(veuDeTinta.t2);veuDeTinta.t2=setTimeout(()=>{v.classList.add('saindo');v.classList.remove('on')},180)}
 function showHint(on){$('hint').hidden=!on;clearTimeout(showHint.h);if(on)showHint.h=setTimeout(()=>{$('hint').hidden=true},9000)}
 $('hintClose').onclick=()=>showHint(false);
 $('mAuto').onclick=()=>setMode('auto');$('mPlay').onclick=e=>{audioWake(e);setMode('play')};
@@ -31,9 +42,9 @@ addEventListener('keydown',e=>{if(typing(e)||detalheAberto())return;audioWake(e)
   if((e.code==='KeyK'||e.code==='KeyC'||e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat){dashQ=.1;e.preventDefault()}
   if(e.code==='KeyF'&&!e.repeat){poderQ=.12;e.preventDefault()}
   if(e.code==='KeyH'&&!e.repeat){acenderQ=.12;e.preventDefault()}
-  if(e.code==='KeyL'&&!e.repeat){corridaQ=.12;e.preventDefault()}
+  if(e.code==='KeyL'){inp.corrida=1;if(!e.repeat)corridaQ=.12;e.preventDefault()}
   if(['PageDown','PageUp','Home','End'].includes(e.code))e.preventDefault()});
-addEventListener('keyup',e=>{if(KEYMAP[e.code])inp[KEYMAP[e.code]]=0;if(e.code==='Space'||e.code==='KeyZ')inp.jump=0});
+addEventListener('keyup',e=>{if(KEYMAP[e.code])inp[KEYMAP[e.code]]=0;if(e.code==='Space'||e.code==='KeyZ')inp.jump=0;if(e.code==='KeyL')inp.corrida=0});
 addEventListener('blur',()=>{for(const k in inp)inp[k]=0});
 addEventListener('pointerdown',audioWake);
 addEventListener('wheel',e=>{if(MODE==='play'&&!e.target.closest('.panel,#musica,.modal'))e.preventDefault()},{passive:false});
@@ -107,7 +118,8 @@ comeco:['Começo',`<h4>O que é este site</h4>
 <p>Um portfólio escolar em forma de mapa. Cada área do mapa é uma matéria, com as atividades, os projetos e os trabalhos dela. Quem visita lê tudo rolando a página; o jogo é uma camada extra.</p>
 <ul><li><b>Conteúdo</b>: vem de <code>conteudo/portfolio.json</code>. Mudar o arquivo muda o site (veja a aba "Conteúdo").</li>
 <li><b>Início</b>: um menu, como a tela de título de um jogo. Cada região é um item; ao passar o mouse, a legenda diz quantas atividades e quais disciplinas há nela (parada, mostra o <code>resumo</code> do perfil). Destaques e Mapa abrem no lugar do menu.</li>
-<li><b>Cenários</b>: um mapa 2D de salas, corredores e poços, como num metroidvania. Cada área é uma região do mapa e escolhe um dos oito temas pintados em código. O minimapa do canto mostra onde o personagem está.</li>
+<li><b>Cenários</b>: um mapa 2D de salas, corredores e poços, como num metroidvania. Cada área é uma região do mapa e escolhe um dos oito temas pintados em código. A primeira metade de cada matéria guarda as atividades do 1º trimestre; a segunda, as do 2º. O minimapa do canto mostra a área atual; o mapa inteiro abre na tecla M.</li>
+<li><b>Guardiões</b>: no fim de cada matéria, uma arena com um chefe. No modo Jogo é preciso vencê-lo para passar à matéria seguinte, e cada vitória libera poderes. No Passeio nada trava.</li>
 <li><b>Personagem, inimigos, fontes, sons e músicas</b>: vêm da pasta <code>recursos/</code> (veja a aba "Pasta recursos").</li></ul>
 <h4>Dois modos</h4>
 <ul><li><b>Passeio</b>: o site rola normalmente e o personagem atravessa o mapa sozinho ao fundo, atrás do texto (para os lados e para baixo). A música toca como uma playlist.</li>
@@ -118,6 +130,8 @@ comeco:['Começo',`<h4>O que é este site</h4>
 <tr><td>Fontes dos títulos e do texto</td><td><code>recursos/fontes/</code></td></tr>
 <tr><td>Personagem</td><td><code>recursos/personagem/</code></td></tr>
 <tr><td>Inimigos</td><td><code>recursos/inimigos/inimigos.json</code></td></tr>
+<tr><td>Guardiões (chefes)</td><td><code>recursos/Bosses/chefes.json</code></td></tr>
+<tr><td>Moradores (NPCs) e as falas deles</td><td><code>recursos/NPCs/npcs.json</code></td></tr>
 <tr><td>Fundo de cada área</td><td><code>recursos/fundos/</code></td></tr>
 <tr><td>HUD (medidor de luz e máscaras de vida)</td><td><code>recursos/hud/</code></td></tr>
 <tr><td>Efeitos sonoros e músicas</td><td><code>recursos/sons/</code> e <code>recursos/musicas/</code></td></tr></table></div>`],
@@ -162,12 +176,16 @@ pasta:['Pasta recursos',`<h4>Colocar arquivos sem configurar nada</h4>
 <tr><td>fontes/</td><td>titulo, texto</td><td>.woff2 .woff .ttf .otf</td></tr>
 <tr><td>personagem/</td><td>uma pasta por animação (idle/, run/…) ou a lista <code>files</code> do <code>settings.json</code></td><td>.png</td></tr>
 <tr><td>inimigos/</td><td><code>inimigos.json</code> + uma pasta por inimigo; ou besouro, mosca, saltador, aranha, sentinela, pendente, agua-viva</td><td>.png .webp</td></tr>
+<tr><td>Bosses/</td><td><code>chefes.json</code> + uma pasta por Guardião (uma subpasta por animação). Cada um diz a matéria, o jeito de lutar, a vida e a música</td><td>.png</td></tr>
+<tr><td>NPCs/</td><td><code>npcs.json</code> + uma pasta por morador; as falas ficam no json</td><td>.png</td></tr>
 <tr><td>fundos/</td><td>o id da área (humanas, matematica…) ou o nome do tema (cinzaraiz…fosso)</td><td>.jpg .png .webp</td></tr>
 <tr><td>hud/</td><td><code>alma.png</code> (o medidor de luz) e <code>mascara/</code> com uma pasta de quadros por estado: cheia, brilho, cura, vazia, quebrar (a máscara no meio de cada imagem)</td><td>.png .webp</td></tr>
 <tr><td>sons/</td><td>pulo, salto-duplo, pouso, passo, golpe, acerto, dano, coleta, avanco, morte, inimigo-morre; ou os nomes do pacote do personagem (<code>hero_jump.wav</code>…) em qualquer subpasta; vozes das criaturas em <code>sons/inimigos/&lt;pasta&gt;/&lt;evento&gt;.wav</code></td><td>.ogg .mp3 .wav</td></tr>
 <tr><td>musicas/</td><td>qualquer nome (todas entram no player); cada área pega a faixa de nome parecido (Dirtmouth, City of Tears…) ou o que estiver em <code>musicas.json</code>; o id da área ou o tema também valem; as imagens da pasta viram as capas</td><td>.mp3 .ogg .m4a · capas .jpg .png .webp</td></tr></table></div>
 <h4>Inimigos: onde aparecem</h4>
 <p>Em <code>inimigos.json</code>, o campo <code>regioes</code> aceita o id da área (<code>"humanas": 2</code>), o nome do tema (<code>"cidadela": 1</code>, vale para todas as áreas com esse tema) ou o número da seção no mapa (1 = início).</p>
+<h4>Guardiões e moradores</h4>
+<p>Os quadros de cada Guardião e de cada morador só carregam quando o jogador chega perto da matéria deles. Sem o <code>chefes.json</code> (ou sem os quadros de um chefe) a passagem daquela matéria fica aberta e os poderes dela valem. Veja a aba "Guardiões".</p>
 <h4>Personagem</h4>
 <ul><li>Quadros em PNG com fundo transparente, numerados na ordem em que tocam. O site alinha todos pelos pés.</li>
 <li>Se os quadros olham para a esquerda, use <code>"faces_left": true</code> em <code>personagem/settings.json</code>.</li>
@@ -186,7 +204,7 @@ personagem:['Personagem',`<h4>As pastas do personagem</h4>
 <ul><li>Se os quadros olham para a esquerda, use <code>"faces_left": true</code> em <code>personagem/settings.json</code>. Lá também ficam o <code>fps</code> e o <code>loop</code> de cada animação.</li>
 <li>A lista completa (poderes, efeitos <code>fx-…</code>) está em <code>recursos/LEIA-ME.md</code>.</li></ul>`],
 inimigos:['Inimigos',`<h4>Os inimigos do dono</h4>
-<p>Ficam em <code>recursos/inimigos/inimigos.json</code>: pasta, áreas, comportamento e as animações por papel. Comportamentos: andar, vagar, investir, guarda, duelista, emboscar, saltitar, perseguir, quicar, mergulhar, teto, aranha, atirar, mae, rastejar, laser, concha, ogro, esporo, nuvem, flutuar (e os antigos pular, parado, voar). Papéis: andar, parado, correr, virar, alerta, preparar, atacar, recuperar, esquivar, pular, defender, defender_cima, preparar2, atacar2, recuperar2, preparar_cima, atacar_cima, recuperar_cima, escondido, surgir, sumir, fugir, explodir, ferido, dormir, acordar, fechar, fechado, abrir, descer, trabalhar, nuvem, morrer, morrer_ar, projetil, projetil_fim. Um papel pode juntar duas pastas: <code>"atacar": ["Attack (Part 1)", "Attack (Part 2)"]</code>. Se as animações olham para lados diferentes, <code>olha_esquerda</code> pode ser por papel: <code>{ "padrao": true, "atacar": false }</code>. Eles percebem o jogador dentro do <code>alcance</code> e com linha de visão, viram para ele antes de atacar e, no Passeio, reagem sem machucar. A lista completa está em <code>recursos/LEIA-ME.md</code>.</p>
+<p>Ficam em <code>recursos/inimigos/inimigos.json</code>: pasta, áreas, comportamento e as animações por papel. Comportamentos: andar, vagar, investir, guarda, duelista, emboscar, saltitar, perseguir, quicar, mergulhar, teto, aranha, atirar, mae, rastejar, laser, concha, ogro, esporo, nuvem, flutuar, conjurar (e os antigos pular, parado, voar). Papéis: andar, parado, correr, virar, alerta, preparar, atacar, recuperar, esquivar, pular, defender, defender_cima, preparar2, atacar2, recuperar2, preparar_cima, atacar_cima, recuperar_cima, escondido, surgir, sumir, fugir, explodir, ferido, dormir, acordar, fechar, fechado, abrir, descer, trabalhar, nuvem, morrer, morrer_ar, projetil, projetil_fim. Um papel pode juntar duas pastas: <code>"atacar": ["Attack (Part 1)", "Attack (Part 2)"]</code>. Se as animações olham para lados diferentes, <code>olha_esquerda</code> pode ser por papel: <code>{ "padrao": true, "atacar": false }</code>. Eles percebem o jogador dentro do <code>alcance</code> e com linha de visão, viram para ele antes de atacar e, no Passeio, reagem sem machucar. A lista completa está em <code>recursos/LEIA-ME.md</code>.</p>
 <h4>As criaturas desenhadas em código</h4>
 <p>Aparecem onde ainda não há inimigos do dono (com <code>"substituir_originais": true</code>, somem das áreas que já têm).</p>
 <div class="tw"><table><tr><th>Tipo</th><th>Tema</th><th>Comportamento</th></tr>
@@ -218,6 +236,14 @@ musica:['Música',`<h4>O player</h4>
 <p>Os navegadores só permitem som depois de um clique ou tecla, por isso a música começa no seu primeiro toque na página.</p>
 <h4>Suas músicas</h4>
 <p>Coloque em <code>recursos/musicas/</code> com qualquer nome: todas entram no player. A faixa de cada área vem do nome do arquivo (<code>humanas.mp3</code>), de <code>musicas/musicas.json</code> ou da tabela de nomes parecidos do LEIA-ME. As imagens da pasta viram as capas (veja <code>capas.json</code> no LEIA-ME).</p>`],
+chefes:['Guardiões',`<h4>As arenas</h4>
+<p>Cada matéria termina numa arena, embaixo da câmara do 2º trimestre. No modo Jogo, cair nela começa a luta: o buraco de cima se fecha, a vida do Guardião aparece embaixo da tela e a música dele toca. A saída, no chão do outro lado, só abre quando ele cai. Morrer devolve o viajante à câmara de cima.</p>
+<h4>Quem guarda cada matéria</h4>
+<p>Em <code>recursos/Bosses/chefes.json</code>: <code>area</code>, <code>pasta</code>, <code>nome</code>, <code>luta</code>, <code>vida</code>, <code>musica</code> e as animações por papel. Lutas: <b>tribunal</b> (três juízes), <b>arcano</b> (some, orbes, queda), <b>trupe</b> (encenador, morcegos de fogo, espinhos, balão), <b>ninhada</b> (investidas e filhotes) e <b>agulha</b> (rápida, agulha com fio, farpas). A lista de papéis de cada luta está em <code>recursos/LEIA-ME.md</code>.</p>
+<h4>Os poderes de cada vitória</h4>
+<p>O campo <code>jogo.poder_recompensa</code> de cada matéria, em <code>conteudo/portfolio.json</code> (um poder ou uma lista). Avanço e cura valem desde o começo.</p>
+<h4>Moradores</h4>
+<p>Em <code>recursos/NPCs/npcs.json</code>, com as falas de cada um (os marcadores como <code>{proxima}</code> e <code>{guardiao}</code> são trocados na hora): o Ancião e a Cartógrafa na vila, o Velho Mestre caído em Humanas, o Guardião das Vozes antes da arena de Linguagens e as larvas presas nas grutas.</p>`],
 controles:['Controles',`<h4>Passeio</h4>
 <p>O site rola normalmente. O personagem anda, pula entre as plataformas, desce pelas fendas e golpeia criaturas sozinho, acompanhando a rolagem. O mapa à direita leva a cada área.</p>
 <h4>Jogo</h4>
@@ -225,10 +251,14 @@ controles:['Controles',`<h4>Passeio</h4>
 <tr><td>Andar</td><td>A D ou ← →</td><td>◀ ▶</td></tr><tr><td>Pular</td><td>Espaço ou Z (segure para pular mais alto)</td><td>⤒</td></tr>
 <tr><td>Salto duplo</td><td>pular de novo no ar</td><td>⤒ no ar</td></tr><tr><td>Golpe</td><td>J ou X</td><td>✦</td></tr>
 <tr><td>Golpe para cima</td><td>W ou ↑ + golpe</td><td>▲ + ✦</td></tr><tr><td>Golpe para baixo (quica)</td><td>S ou ↓ + golpe no ar</td><td>▼ + ✦</td></tr>
-<tr><td>Avanço</td><td>K, C ou Shift</td><td>»</td></tr><tr><td>Ler uma placa, examinar uma relíquia, abrir a página que acabou de pegar</td><td>W, ↑ ou E</td><td>▲</td></tr><tr><td>Poderes</td><td>I (ou Tab, só no Jogo)</td><td>botão Poderes</td></tr><tr><td>Ir para uma área</td><td>clique no mapa à direita</td><td>Passeio, rolar, Jogo</td></tr></table></div>
-<ul><li>Cada matéria tem uma <b>placa de pedra</b> no salão (o resumo da área) e as atividades viram <b>páginas soltas</b> pelas salas: encoste para pegar.</li>
+<tr><td>Avanço</td><td>K, C ou Shift</td><td>»</td></tr><tr><td>Cura (gasta luz)</td><td>H</td><td>◉</td></tr><tr><td>Magias: para frente, para cima (W + F), para baixo no ar (S + F)</td><td>F</td><td>✧</td></tr>
+<tr><td>Escalar paredes (garras)</td><td>encostar na parede no ar, empurrar contra ela e pular</td><td>—</td></tr><tr><td>Super avanço</td><td>segurar L e soltar</td><td>—</td></tr>
+<tr><td>Conversar, ler uma placa, examinar uma relíquia, abrir a página que acabou de pegar</td><td>W, ↑ ou E</td><td>▲</td></tr><tr><td>Mapa</td><td>M</td><td>—</td></tr><tr><td>Poderes</td><td>I (ou Tab, só no Jogo)</td><td>botão Poderes</td></tr><tr><td>Ir para uma área já aberta</td><td>clique no mapa à direita</td><td>Passeio, rolar, Jogo</td></tr></table></div>
+<ul><li>Cada matéria tem uma <b>placa de pedra</b> no salão (o resumo da área) e as atividades viram <b>páginas soltas</b> pelas salas: encoste para pegar. Um estandarte marca a metade do <b>1º trimestre</b> e a do <b>2º</b>.</li>
+<li>No fim de cada matéria, a fenda leva à <b>arena do Guardião</b>. A saída só abre quando ele cai; cada vitória libera poderes. Começa-se só com o avanço e a cura.</li>
+<li>Na vila moram o <b>Ancião</b> e a <b>Cartógrafa</b>; pelo caminho há outros moradores e uma <b>larva presa num pote</b> na gruta de cada matéria (dois golpes quebram o pote).</li>
 <li>Depois da câmara de cada área, uma ala segue para os lados. No fim dela há uma <b>parede com trincas</b>: golpeie três vezes. O que você acha fica guardado neste navegador.</li>
-<li>Você tem 5 máscaras de vida. Ao perder todas, volta ao último chão firme.</li>
+<li>Você tem 5 máscaras de vida (6 com as cinco larvas libertadas). Ao perder todas, volta ao último chão firme; numa arena, volta à câmara de cima e a luta recomeça.</li>
 <li>Criaturas derrotadas soltam fragmentos de luz, contados no painel.</li>
 <li>Para descer, procure a fenda brilhante no chão de cada área.</li>
 <li>Com o Guia, os Poderes ou o player de música abertos, o jogo pausa.</li></ul>`]};

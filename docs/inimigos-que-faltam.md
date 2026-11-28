@@ -10,7 +10,7 @@ Depois de pôr a pasta em `recursos/inimigos/`, acrescente uma entrada no `inimi
 |---|---|
 | Início | Crawlid ×2 |
 | Humanas | Husk Dandy ×2, Crawlid ×1, Husk Sentry ×1, Lance Sentry ×1, Vengefly ×1 |
-| Matemática | Crystal Crawler ×2, Squit ×2, Crystallised Husk ×1, Husk Miner ×1 |
+| Matemática | Crystal Crawler ×2, Squit ×2, Soul Twister ×2, Crystallised Husk ×1, Husk Miner ×1 |
 | Linguagens | Crawlid ×2, Gruzzer ×2, Aspid Hatchling ×2, Dirtcaver ×1, Elder Baldur ×1, Sporg ×1 |
 | Natureza | Mosskin ×2, Moss Charger ×1, Durandoo ×1, Fungoon ×1, Shrumal Ogre ×1, Shrumal Warrior ×1, Belfly ×1 |
 | Técnico | Little Weaver ×2, Aspid Hunter ×1, Aspid Mother ×1, Mantis Youth ×1, Mantis Warrior ×1, Great Husk Sentry ×1 |
@@ -27,6 +27,16 @@ Da lista anterior, já entraram: o andarilho da cidade (Husk Dandy), o guarda de
 | 2 | Início | uma segunda criatura fácil, para a vila não ter só Crawlids | `andar` ou `vagar` | `andar`, `virar`, `morrer` | fácil |
 | 3 | Sobre e contato | um segundo tipo calmo, que só voa (com `"dano": false`) | `flutuar` ou `quicar` | `andar` | nenhuma |
 
-## Depois (precisa de código novo)
+## Guardiões (já no jogo)
 
-Cada matéria tem um **Guardião** no plano (`jogo.chefe` em `conteudo/portfolio.json`). Chefes ainda não existem no motor: quando quiser, mande os sprites (de preferência com duas formas de ataque e uma animação de "cansado") que eu programo a luta.
+Os cinco chefes que vieram em `recursos/Bosses/` já lutam, cada um na arena do fim da sua matéria (ficha em `recursos/Bosses/chefes.json`):
+
+| Matéria | Guardião | Pasta | Luta |
+|---|---|---|---|
+| Humanas | Os Guardiões das Eras | Mantis Lords | `tribunal` |
+| Matemática | O Guardião do Número | Soul Master | `arcano` |
+| Linguagens | O Guardião das Vozes | Troupe Master Grimm | `trupe` |
+| Natureza | A Guardiã da Seiva | Gruz Mother | `ninhada` |
+| Técnico | A Guardiã da Teia | Hornet | `agulha` |
+
+Para trocar quem guarda uma matéria, mude o campo `area` no `chefes.json`. Um chefe novo precisa de um jeito de lutar (`luta`) novo, escrito em `js/08c-chefes.js`.

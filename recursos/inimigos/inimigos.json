@@ -133,6 +133,13 @@
     { "nome": "Uoma", "pasta": "Uoma", "comportamento": "flutuar", "dano": false,
       "regioes": { "sobre": 4 },
       "animacoes": { "andar": "Idle" },
-      "vida": 1, "altura_voo": 200, "olha_esquerda": true, "fps": 10 }
+      "vida": 1, "altura_voo": 200, "olha_esquerda": true, "fps": 10 },
+
+    { "nome": "Soul Twister", "pasta": "Soul Twister", "comportamento": "conjurar",
+      "regioes": { "matematica": 2 },
+      "animacoes": { "parado": "Idle", "virar": "Turn", "surgir": "Teleport", "sumir": "Teleport", "preparar": "Cast (Start)", "atacar": "Cast", "morrer": "Death (Land)", "morrer_ar": "Death (Air)", "projetil": "Orb Idle", "projetil_fim": "Impact" },
+      "projetil_tipo": "esporo", "vel_projetil": 1.6, "recarga": 2.8,
+      "vida": 4, "olha_esquerda": true,
+      "fps": { "parado": 10, "virar": 12, "surgir": 14, "sumir": 16, "preparar": 12, "atacar": 12, "morrer": 10, "morrer_ar": 10, "projetil": 12, "projetil_fim": 16 } }
   ]
 }

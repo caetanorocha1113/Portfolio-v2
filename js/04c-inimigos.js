@@ -23,16 +23,17 @@
      esporo     fixo no chão; solta esporos que flutuam atrás do jogador e estouram (Sporg)
      nuvem      flutua devagar; perto do jogador, infla e solta uma nuvem tóxica (Fungoon)
      flutuar    só flutua para cima e para baixo (Uoma)
+     conjurar   parado no lugar; ao ver o jogador some e reaparece perto dele, conjura orbes que perseguem devagar (Soul Twister)
    Globais usados por js/04-jogo.js e js/08b-poderes.js: atualizarInimigo, updateEnemies, updateShots, papelInimigo,
    desenharInimigo, desenharTirosSprite, desenharEfeitosInimigos, contatoInimigos, golpearInimigos, ferirInimigo, colocarExtra. */
 
 Object.assign(BEHAVIOURS,{vagar:{ground:1},emboscar:{ground:1},guarda:{ground:1},duelista:{ground:1},saltitar:{ground:1},rastejar:{ground:1},laser:{ground:1},concha:{ground:1},
-  ogro:{ground:1},esporo:{ground:1},aranha:{ground:1},quicar:{air:1},mergulhar:{air:1},mae:{air:1},nuvem:{air:1}});
-Object.assign(ALCANCE_PADRAO,{vagar:420,emboscar:300,guarda:520,duelista:560,saltitar:420,rastejar:0,laser:640,concha:720,ogro:620,esporo:520,aranha:320,quicar:0,mergulhar:520,mae:560,nuvem:200});
+  ogro:{ground:1},esporo:{ground:1},aranha:{ground:1},conjurar:{ground:1},quicar:{air:1},mergulhar:{air:1},mae:{air:1},nuvem:{air:1}});
+Object.assign(ALCANCE_PADRAO,{conjurar:640,vagar:420,emboscar:300,guarda:520,duelista:560,saltitar:420,rastejar:0,laser:640,concha:720,ogro:620,esporo:520,aranha:320,quicar:0,mergulhar:520,mae:560,nuvem:200});
 /* quem faz a animação de susto ("alerta") ao ver o jogador, e para onde vai depois */
 const DEPOIS_ALERTA={perseguir:'caca',atirar:'mira',guarda:'caca',duelista:'caca',mergulhar:'mira',vagar:'patrulha',investir:'patrulha',laser:'mira'};
 /* estados em que a criatura está brigando (a música troca para a de combate) */
-const AGRESSIVO={caca:1,preparar:1,atacar:1,mira:1,alerta:1,surgir:1,descer:1,esquivar:1,pulo:1,recuar:1};
+const AGRESSIVO={caca:1,preparar:1,atacar:1,mira:1,alerta:1,surgir:1,descer:1,esquivar:1,pulo:1,recuar:1,sumir:1};
 /* papel que falta → papel que serve no lugar */
 const RECUO={correr:'andar',pular:'preparar',esquivar:'pular',preparar2:'preparar',atacar2:'atacar',recuperar2:'recuperar',preparar_cima:'preparar',atacar_cima:'atacar',recuperar_cima:'recuperar',
   defender_cima:'defender',defender:'parado',surgir:'parado',sumir:'parado',fugir:'morrer',explodir:'morrer',ferido:'parado',dormir:'parado',acordar:'alerta',fechar:'parado',fechado:'parado',
@@ -143,7 +144,7 @@ function parir(m,a,lado){const c=m.cfg||{},base=typeof SPR_INIMIGO==='object'&&S
 /* ---------- vida e morte ---------- */
 /* o.tipo: 'golpe' (espada) ou 'magia'; o.dir: para onde empurra; o.baixo: golpe para baixo; o.x: de onde veio */
 function ferirInimigo(e,dano,o){
-  if(e.dead>0||e.esconde)return'nada';
+  if(e.dead>0||e.esconde||(e.alfaT!=null&&e.alfaT<.5))return'nada';
   const c=e.cfg||{},golpe=o.tipo==='golpe',ox=o.x??PL.x,frente=Math.sign(ox-e.x)===e.face,atacando=e.estado==='atacar'||e.estado==='preparar'||e.estado==='pulo';
   let bloq=false;
   if(e.fechado)bloq=true;
@@ -364,6 +365,18 @@ function atualizarInimigo(e,dt,a){
       if(e.air){e.p='andar';pairar(e,dt,null)}else if(e.estado==='mira')e.p='parado';else if(c.trabalha){e.p='trabalhar'}else patrulha(e,dt,55*v,true)}
     break;
 
+  case'conjurar':{/* some (sumir), reaparece perto do jogador (surgir), prepara e solta um orbe que persegue */
+    const longe=a&&(Math.abs(dx)>420||!ve),noLugar=()=>{if(!a)return;const s=e.sala,lado=Math.random()<.5?-1:1;let x=clamp(a.x+lado*(260+Math.random()*120),s.x+90,s.x+s.w-90);if(chaoInimigo(e,x)==null)x=clamp(a.x-lado*300,s.x+90,s.x+s.w-90);const g=chaoInimigo(e,x);if(g!=null){e.x=x;e.y=g}};
+    if(e.estado==='sumir'){e.p='sumir';e.alfaT=1-Math.min(1,e.tE/.35);if(e.tE>=.38){noLugar();olhar(e,a);ir(e,'surgir');voz(e,'surgir',.8)}}
+    else if(e.estado==='surgir'){e.p='surgir';e.alfaT=Math.min(1,e.tE/.3);if(e.tE>=duracao(e,'surgir',.45)){e.alfaT=1;e.cd=Math.min(e.cd,.5);ir(e,'mira')}}
+    else if(e.estado==='preparar'){e.p='preparar';olhar(e,a);if(e.tE>=duracao(e,'preparar',.5)){e.disparou=false;ir(e,'atacar')}}
+    else if(e.estado==='atacar'){e.p='atacar';const dur=duracao(e,'atacar',.5);if(!e.disparou&&e.tE>=dur*.4){e.disparou=true;disparar(e,a)}if(e.tE>=dur){e.cd=+c.recarga||2.6;e.cd2=1.2+Math.random();ir(e,'mira')}}
+    else if(ve||(e.estado==='mira'&&a&&e.semVer<2.5)){if(e.estado!=='mira')ir(e,'mira');olhar(e,a);e.p='parado';
+      if(e.cd2<=0&&longe&&a&&MODE==='play'){e.cd2=2.4;ir(e,'sumir');voz(e,'sumir',.8)}
+      else if(e.cd<=0&&ve){ir(e,temAnim(e,'preparar')?'preparar':'atacar');voz(e,'alerta',.6)}}
+    else{if(e.estado!=='patrulha')ir(e,'patrulha');e.p='parado';e.y=chaoInimigo(e,e.x)??e.y}
+    break}
+
   case'mae':
     if(e.estado==='atacar'){e.p='atacar';e.vx*=Math.pow(.2,dt);e.vy*=Math.pow(.2,dt);moverAr(e,dt);const dur=duracao(e,'atacar',.6);if(!e.disparou&&e.tE>=dur*.55){e.disparou=true;parir(e,a)}if(e.tE>=dur){e.cd=3.4;ir(e,'patrulha')}}
     else{e.p='andar';flutuarEmCasa(e,dt,.5*v);if(ve){olhar(e,a);if(e.cd<=0&&filhosVivos(e)<3){e.disparou=false;ir(e,'atacar')}}}
@@ -470,7 +483,7 @@ function desenharInimigo(e){
   /* fio de teia do teto */
   if(e.dead<=0&&((e.beh==='teto'&&e.estado!=='atacar')||(e.beh==='aranha'&&!e.fioSolto))){const topo=e.teto0??e.top-80;
     ac2.strokeStyle='rgba(214,214,196,.42)';ac2.lineWidth=1.5;ac2.beginPath();ac2.moveTo(e.x,topo);ac2.quadraticCurveTo(e.x+Math.sin(T*1.3+e.bob)*3,(topo+e.y)/2,e.x,e.y-ah*.35);ac2.stroke()}
-  const semMorte=!temAnim(e,'morrer')&&!temAnim(e,'morrer_ar'),alfa=e.dead>0&&!e.explodiu?(semMorte?clamp(1-e.dieT/.7,0,1):clamp(7-e.dieT,0,1)):1;if(alfa<=0)return null;
+  const semMorte=!temAnim(e,'morrer')&&!temAnim(e,'morrer_ar'),alfa=(e.dead>0&&!e.explodiu?(semMorte?clamp(1-e.dieT/.7,0,1):clamp(7-e.dieT,0,1)):1)*(e.dead>0||e.alfaT==null?1:e.alfaT);if(alfa<=0)return null;
   ac2.globalAlpha=alfa;
   const centro=(e.air&&!(e.dead>0&&e.chaoMorto))||(e.dead>0&&e.explodiu);
   if(e.cabecaBaixo&&e.dead<=0){ac2.save();ac2.translate(e.x,e.y);ac2.scale(1,-1);drawSprite(ac2,e.spr,role,t,0,0,e.face,h,e.fl,false);ac2.restore()}
@@ -506,7 +519,7 @@ function desenharEfeitosInimigos(){
   for(const o of ONDAS){const q=o.t/.45;fc.strokeStyle=`rgba(230,215,180,${(1-q)*.6})`;fc.lineWidth=3;for(const s of[-1,1]){fc.beginPath();fc.ellipse(o.x+s*q*130,o.y,22+q*20,8,0,Math.PI,0);fc.stroke()}}}
 
 /* ---------- dano: o corpo, a arma e os golpes do jogador ---------- */
-function contatoInimigos(){for(const list of ENEMIES)for(const e of list){if(!e.vis||e.dead>0||e.k==='jelly'||e.harmless||e.esconde)continue;const b=enemyBox(e);
+function contatoInimigos(){for(const list of ENEMIES)for(const e of list){if(!e.vis||e.dead>0||e.k==='jelly'||e.harmless||e.esconde||(e.alfaT!=null&&e.alfaT<.5))continue;const b=enemyBox(e);
   if(Math.abs(b.x-PL.x)<b.hw+11&&Math.abs(b.y-(PL.y-24))<b.hh+24){if(e.beh==='teto'&&e.estado==='atacar'&&temAnim(e,'explodir')){explodir(e);return}hurtPlayer(e);return}
   if(e.arma){const r=e.arma,wx=e.x+e.face*(b.hw+r*.45);if(Math.abs(wx-PL.x)<r*.5+11&&Math.abs(b.y-(PL.y-30))<b.hh+30){hurtPlayer(e);return}}}}
 /* golpe da espada: fere, bate no escudo ou quebra esporos e filhotes rolando */

@@ -23,13 +23,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IM+Fell+English+SC&display=swap">
 <!-- ?v=…: a versão do site. Ao mudar qualquer arquivo de js/ ou css/, troque a versão nos dois estilos e nos quatro scripts abaixo (o motor usa a mesma, lida de js/00b-conteudo.js): assim o navegador não mistura arquivos novos com antigos do cache. -->
-<link rel="stylesheet" href="css/estilo.css?v=2026-11-28a">
-<link rel="stylesheet" href="css/portfolio.css?v=2026-11-28a">
+<link rel="stylesheet" href="css/estilo.css?v=2026-11-28b">
+<link rel="stylesheet" href="css/portfolio.css?v=2026-11-28b">
 <!-- 00a: mapa do mundo · 00b: conteúdo · 00c: abertura. O motor (01 a 09) é carregado por js/00b-conteudo.js depois que as seções e o mapa existem. -->
-<script defer src="js/00-tinta.js?v=2026-11-28a"></script>
-<script defer src="js/00a-mundo.js?v=2026-11-28a"></script>
-<script defer src="js/00b-conteudo.js?v=2026-11-28a"></script>
-<script defer src="js/00c-abertura.js?v=2026-11-28a"></script>
+<script defer src="js/00-tinta.js?v=2026-11-28b"></script>
+<script defer src="js/00a-mundo.js?v=2026-11-28b"></script>
+<script defer src="js/00b-conteudo.js?v=2026-11-28b"></script>
+<script defer src="js/00c-abertura.js?v=2026-11-28b"></script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -65,11 +65,12 @@
     <div><dt>Espaço / Z</dt><dd>pular (de novo no ar: salto duplo, quando liberado)</dd></div>
     <div><dt>J / X</dt><dd>golpe (+ W para cima, + S no ar para baixo e quicar)</dd></div>
     <div><dt>K / C / Shift</dt><dd>avanço rápido, sem levar dano</dd></div>
-    <div><dt>F / H / L</dt><dd>magias, cura e super avanço (liberados pelos Guardiões)</dd></div>
-    <div><dt>I</dt><dd>ver os poderes</dd></div>
-    <div><dt>Mapa à direita</dt><dd>salta para o início de cada área</dd></div>
+    <div><dt>H</dt><dd>cura (gasta luz, que enche ao acertar criaturas)</dd></div>
+    <div><dt>F / L</dt><dd>magias e super avanço (cada Guardião vencido libera um poder)</dd></div>
+    <div><dt>▲ / E</dt><dd>conversar, ler placas e examinar</dd></div>
+    <div><dt>M · I</dt><dd>mapa · poderes</dd></div>
   </dl>
-  <p class="hint-n">Desça pelas fendas no chão. Derrote criaturas para soltar fragmentos de luz.</p>
+  <p class="hint-n">Desça pelas fendas no chão. No fim de cada matéria um Guardião fecha a passagem: vença-o para seguir.</p>
   <button type="button" class="ghost" id="hintClose">Entendi</button>
 </div>
 
@@ -137,6 +138,26 @@
   <p class="carregando">Carregando o portfólio…</p>
 </main>
 <noscript><p class="sem-js">Este portfólio monta as páginas com JavaScript. Ative o JavaScript para ver as matérias e as atividades.</p></noscript>
+
+<!-- véu de tinta: cobre o cenário num salto longo (troca de área, volta depois de cair) -->
+<div class="veu" id="veu" aria-hidden="true"></div>
+<!-- Guardiões (js/08c-chefes.js): a vida do Guardião durante a luta e o cartão da vitória -->
+<div class="chefe-barra" id="chefeBarra" aria-hidden="true" hidden><p class="cb-nome" id="cbNome"></p><div class="cb-trilho"><i class="cb-recente" id="cbRecente"></i><i class="cb-vida" id="cbVida"></i></div></div>
+<div class="vitoria" id="vitoria" role="status" aria-live="polite" hidden>
+  <p class="vt-n"></p><p class="vt-t"></p>
+  <svg class="vt-orn" viewBox="0 0 400 24" aria-hidden="true"><path d="M10 12 H170 M230 12 H390 M200 3 L209 12 L200 21 L191 12 Z M170 12 q12 -10 21 0 M230 12 q-12 -10 -21 0"/></svg>
+  <p class="vt-p"></p><ul class="vt-poderes"></ul><p class="vt-dica"></p>
+</div>
+<!-- moradores (js/08d-moradores.js): a conversa e o mapa grande (tecla M) -->
+<div class="fala" id="fala" role="dialog" aria-live="polite" aria-labelledby="flNome" hidden>
+  <p class="fl-nome" id="flNome"></p><p class="fl-texto" id="flTexto"></p><p class="fl-dica" id="flDica"></p>
+</div>
+<div class="modal mapa-modal" id="mapaModal" hidden>
+  <div class="panel mapa-grande" role="dialog" aria-modal="true" aria-labelledby="mapaT">
+    <header><h3 id="mapaT">Mapa</h3><p class="mapa-nota" id="mapaNota"></p><button type="button" class="x" aria-label="Fechar o mapa">×</button></header>
+    <canvas class="mapa-tela" id="mapaTela" role="img" aria-label="Mapa das terras visitadas"></canvas>
+  </div>
+</div>
 
 <!-- modo Jogo: o resumo da matéria (placa), as relíquias das salas secretas e o aviso de página encontrada (js/04b-segredos.js) -->
 <div class="modal painel-jogo" id="painelJogo" hidden>

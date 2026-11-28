@@ -168,7 +168,7 @@
         }
       ],
       "jogo": {
-        "intro": "Sob uma chuva que nunca para, a Cidadela das Eras guarda a memória de todos os povos. As estátuas ainda discutem o passado em voz baixa. Em algum ponto da praça central, a página das Humanas espera, vigiada pelo Guardião das Eras.",
+        "intro": "Sob uma chuva que nunca para, a Cidadela das Eras guarda a memória de todos os povos. As estátuas ainda discutem o passado em voz baixa. Em algum ponto da praça central, a página das Humanas espera, vigiada pelos Guardiões das Eras: três juízes que nunca descansam.",
         "chefe": "guardiao-humanas",
         "poder_recompensa": "salto_duplo",
         "musica_exploracao": "",
@@ -352,7 +352,7 @@
       "jogo": {
         "intro": "Nas paredes de âmbar, inscrições em línguas esquecidas ainda brilham ao entardecer. Cada galeria conta uma história diferente, e todas falam ao mesmo tempo. O Guardião das Vozes guarda a página das Linguagens.",
         "chefe": "guardiao-linguagens",
-        "poder_recompensa": "faisca",
+        "poder_recompensa": ["faisca", "clarao"],
         "musica_exploracao": "",
         "musica_chefe": ""
       }
@@ -491,9 +491,9 @@
         }
       ],
       "jogo": {
-        "intro": "Nas Sendas Vivas, a pedra respira e o musgo aprende. Tudo aqui cresce, se transforma e volta a crescer. A página da Natureza está presa entre raízes, vigiada pelo Guardião da Seiva.",
+        "intro": "Nas Sendas Vivas, a pedra respira e o musgo aprende. Tudo aqui cresce, se transforma e volta a crescer. A página da Natureza está presa entre raízes, vigiada pela Guardiã da Seiva.",
         "chefe": "guardiao-natureza",
-        "poder_recompensa": "reacender",
+        "poder_recompensa": "queda",
         "musica_exploracao": "",
         "musica_chefe": ""
       }
@@ -638,9 +638,9 @@
         }
       ],
       "jogo": {
-        "intro": "Fios finíssimos ligam cada canto deste lugar e levam mensagens de um ponto a outro sem descanso. Quem entende a Teia entende como as coisas se conectam. No centro dela, o Guardião da Teia protege a última página: a do Técnico.",
+        "intro": "Fios finíssimos ligam cada canto deste lugar e levam mensagens de um ponto a outro sem descanso. Quem entende a Teia entende como as coisas se conectam. No centro dela, a Guardiã da Teia protege a última página: a do Técnico.",
         "chefe": "guardiao-tecnico",
-        "poder_recompensa": "corrida",
+        "poder_recompensa": ["corrida", "nevoa"],
         "musica_exploracao": "",
         "musica_chefe": ""
       }

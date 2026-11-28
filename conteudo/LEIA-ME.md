@@ -30,7 +30,7 @@ Tudo o que está entre colchetes, como `[e-mail]` ou `[ano / semestre]`, aparece
 ```
 
 - `disciplina`: a matéria dentro da área (História, Química, Probabilidade…). No Técnico, é a **submatéria** (IoT, Banco de Dados…). Pode ser uma lista quando a atividade vale para duas: `["Desenvolvimento de Sistemas", "Programação de Aplicativos"]`.
-- `trimestre`: `1`, `2` ou `3`. Aparece na lista ("1º tri") e no detalhe. Sem trimestre, aparece a `data` (`"2025-03"` vira "mar. de 2025").
+- `trimestre`: `1`, `2` ou `3`. A lista de cada área se separa por trimestre (um título para cada um) e aparece no detalhe. No modo Jogo, as páginas do 1º trimestre ficam na primeira metade da matéria e as do 2º, na segunda. Sem trimestre, aparece a `data` (`"2025-03"` vira "mar. de 2025").
 - `tipo`: `projeto`, `trabalho`, `prova`, `apresentação` ou `outro`.
 - `destaque`: aparece primeiro na área, com selo, e em **Destaques**, no menu do início.
 - A primeira imagem vira a miniatura da atividade na lista da área (e aparece no detalhe). Sem imagem, a miniatura usa a capa do vídeo do YouTube (se o `embed` for um vídeo) ou o desenho do tipo.
@@ -47,7 +47,7 @@ Cada área tem `id`, `materia`, `titulo_area` (o nome no mapa), `periodo`, `desc
 
 `disciplinas` (opcional) é a lista das matérias dentro da área, na ordem em que aparecem no filtro: acima da lista de atividades, um botão por disciplina mostra só as atividades dela (outro clique volta a todas). No Técnico, use `submaterias` no lugar de `disciplinas`: o filtro e a contagem passam a dizer "submatérias". Uma disciplina que aparece numa atividade e não está na lista entra no fim, sozinha.
 
-Cada área aparece **resumida**: o nome, a primeira frase de `descricao`, a contagem de atividades, competências e destaques, e a lista curta das atividades (até `site.atividades_visiveis`; as outras aparecem como "+ N atividades"). O botão **Abrir registro** mostra a descrição inteira, as competências e o resumo e a miniatura de cada atividade. Clicar numa atividade abre o detalhe completo. Em Sobre, o primeiro parágrafo aparece e o resto abre com **Ler tudo**. O bloco `jogo` guarda o que o modo Jogo usa (texto de abertura da área, chefe, poder, músicas).
+Cada área aparece **resumida**: o nome, a primeira frase de `descricao`, a contagem de atividades, competências e destaques, e a lista curta das atividades, separada por trimestre (em cada trimestre, até `site.atividades_visiveis`; as outras aparecem como "+ N atividades"). O botão **Abrir registro** mostra a descrição inteira, as competências e o resumo e a miniatura de cada atividade. Clicar numa atividade abre o detalhe completo. Em Sobre, o primeiro parágrafo aparece e o resto abre com **Ler tudo**. O bloco `jogo` guarda o que o modo Jogo usa (texto de abertura da área, chefe, poder, músicas). `poder_recompensa` diz o que vencer o Guardião da matéria libera: um poder (`"garras"`) ou uma lista (`["faisca", "clarao"]`). Os ids dos poderes: `salto_duplo`, `garras`, `corrida`, `nevoa`, `faisca`, `queda`, `clarao` (`avanco` e `reacender` valem desde o começo). Quem é o Guardião de cada matéria fica em `recursos/Bosses/chefes.json`.
 
 Temas disponíveis: `cinzaraiz`, `galerias`, `sendas`, `brejo`, `cidadela`, `minas`, `ninho`, `fosso`. Duas matérias podem usar o mesmo tema: a cor muda sozinha.
 
