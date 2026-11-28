@@ -178,14 +178,16 @@ pasta:['Pasta recursos',`<h4>Colocar arquivos sem configurar nada</h4>
 <tr><td>inimigos/</td><td><code>inimigos.json</code> + uma pasta por inimigo; ou besouro, mosca, saltador, aranha, sentinela, pendente, agua-viva</td><td>.png .webp</td></tr>
 <tr><td>Bosses/</td><td><code>chefes.json</code> + uma pasta por Guardião (uma subpasta por animação). Cada um diz a matéria, o jeito de lutar, a vida e a música</td><td>.png</td></tr>
 <tr><td>NPCs/</td><td><code>npcs.json</code> + uma pasta por morador; as falas ficam no json</td><td>.png</td></tr>
-<tr><td>fundos/</td><td>o id da área (humanas, matematica…) ou o nome do tema (cinzaraiz…fosso)</td><td>.jpg .png .webp</td></tr>
+<tr><td>fundos/</td><td>o id da área (humanas, matematica…) ou o nome do tema (cinzaraiz…fosso); os bancos: Town_bench (vila e Trajetória), Mantis_bench (Humanas), Pay_bench0012 (Matemática e Técnico), Salubra_bench (Linguagens), Unn_bench (Natureza)</td><td>.jpg .png .webp</td></tr>
 <tr><td>hud/</td><td><code>alma.png</code> (o medidor de luz) e <code>mascara/</code> com uma pasta de quadros por estado: cheia, brilho, cura, vazia, quebrar (a máscara no meio de cada imagem)</td><td>.png .webp</td></tr>
-<tr><td>sons/</td><td>pulo, salto-duplo, pouso, passo, golpe, acerto, dano, coleta, avanco, morte, inimigo-morre; ou os nomes do pacote do personagem (<code>hero_jump.wav</code>…) em qualquer subpasta; vozes das criaturas em <code>sons/inimigos/&lt;pasta&gt;/&lt;evento&gt;.wav</code></td><td>.ogg .mp3 .wav</td></tr>
-<tr><td>musicas/</td><td>qualquer nome (todas entram no player); cada área pega a faixa de nome parecido (Dirtmouth, City of Tears…) ou o que estiver em <code>musicas.json</code>; o id da área ou o tema também valem; as imagens da pasta viram as capas</td><td>.mp3 .ogg .m4a · capas .jpg .png .webp</td></tr></table></div>
+<tr><td>sons/</td><td>pulo, salto-duplo, pouso, passo, golpe, acerto, dano, coleta, avanco, morte, inimigo-morre; ou os nomes do pacote do personagem (<code>hero_jump.wav</code>…) em qualquer subpasta; vozes das criaturas em <code>sons/inimigos/&lt;pasta&gt;/&lt;evento&gt;.wav</code>; em <code>sons/outro/</code>, os sons dos Guardiões, moradores, larvas e do banco, já ligados pelo nome do arquivo (a lista está no LEIA-ME; <code>sons.json</code> troca com <code>"Pasta:momento"</code>)</td><td>.ogg .mp3 .wav</td></tr>
+<tr><td>musicas/</td><td>qualquer nome (todas entram no player); cada área pega a faixa de nome parecido (Dirtmouth, City of Tears…) ou o que estiver em <code>musicas.json</code>; o id da área ou o tema também valem; as imagens da pasta viram as capas; a abertura toca <code>02 Enter Hallownest</code> (ou <code>abertura.musica</code> do portfolio.json)</td><td>.mp3 .ogg .m4a · capas .jpg .png .webp</td></tr></table></div>
 <h4>Inimigos: onde aparecem</h4>
 <p>Em <code>inimigos.json</code>, o campo <code>regioes</code> aceita o id da área (<code>"humanas": 2</code>), o nome do tema (<code>"cidadela": 1</code>, vale para todas as áreas com esse tema) ou o número da seção no mapa (1 = início).</p>
 <h4>Guardiões e moradores</h4>
-<p>Os quadros de cada Guardião e de cada morador só carregam quando o jogador chega perto da matéria deles. Sem o <code>chefes.json</code> (ou sem os quadros de um chefe) a passagem daquela matéria fica aberta e os poderes dela valem. Veja a aba "Guardiões".</p>
+<p>Os quadros e os sons de cada Guardião e de cada morador só carregam quando o jogador chega perto da matéria deles. Sem o <code>chefes.json</code> (ou sem os quadros de um chefe) a passagem daquela matéria fica aberta e os poderes dela valem. No <code>chefes.json</code>, <code>viradas</code> lista as animações desenhadas olhando para o outro lado e <code>ancora</code> diz o ponto do quadro que fica parado (os Guardiões das Eras usam os dois na parede). Veja a aba "Guardiões".</p>
+<h4>Personagem: banco</h4>
+<p>As pastas <code>sit/</code> (sentado) e <code>wake/</code> (levantando) do personagem tocam no banco.</p>
 <h4>Personagem</h4>
 <ul><li>Quadros em PNG com fundo transparente, numerados na ordem em que tocam. O site alinha todos pelos pés.</li>
 <li>Se os quadros olham para a esquerda, use <code>"faces_left": true</code> em <code>personagem/settings.json</code>.</li>
@@ -233,11 +235,11 @@ musica:['Música',`<h4>O player</h4>
 <li>No Passeio, a música é uma playlist: toca em sequência e não troca sozinha.</li>
 <li>O ícone de alfinete liga "acompanhar área": cada área toca a sua faixa.</li>
 <li>No modo Jogo a música sempre acompanha a área e troca devagar. Perto de uma briga entra a versão de combate da faixa ("… (Action)", se existir); nas salas secretas, a faixa "Dream".</li></ul>
-<p>Os navegadores só permitem som depois de um clique ou tecla, por isso a música começa no seu primeiro toque na página.</p>
+<p>Os navegadores só permitem som depois de um clique ou tecla, por isso a abertura começa com "Clique para começar" e a música do site entra no seu primeiro toque na página (ou logo depois da abertura).</p>
 <h4>Suas músicas</h4>
 <p>Coloque em <code>recursos/musicas/</code> com qualquer nome: todas entram no player. A faixa de cada área vem do nome do arquivo (<code>humanas.mp3</code>), de <code>musicas/musicas.json</code> ou da tabela de nomes parecidos do LEIA-ME. As imagens da pasta viram as capas (veja <code>capas.json</code> no LEIA-ME).</p>`],
 chefes:['Guardiões',`<h4>As arenas</h4>
-<p>Cada matéria termina numa arena, embaixo da câmara do 2º trimestre. No modo Jogo, cair nela começa a luta: o buraco de cima se fecha, a vida do Guardião aparece embaixo da tela e a música dele toca. A saída, no chão do outro lado, só abre quando ele cai. Morrer devolve o viajante à câmara de cima.</p>
+<p>Cada matéria termina numa arena fechada, depois da câmara do 2º trimestre e de uma antessala com banco. No modo Jogo, entrar nela começa a luta: o portão de trás desce, a câmera fica presa na arena, a vida do Guardião aparece embaixo da tela e a música dele toca. O portão do outro lado só sobe quando ele cai. Quem cai na luta desperta no banco da antessala, antes da entrada, e o Guardião volta ao começo.</p>
 <h4>Quem guarda cada matéria</h4>
 <p>Em <code>recursos/Bosses/chefes.json</code>: <code>area</code>, <code>pasta</code>, <code>nome</code>, <code>luta</code>, <code>vida</code>, <code>musica</code> e as animações por papel. Lutas: <b>tribunal</b> (três juízes), <b>arcano</b> (some, orbes, queda), <b>trupe</b> (encenador, morcegos de fogo, espinhos, balão), <b>ninhada</b> (investidas e filhotes) e <b>agulha</b> (rápida, agulha com fio, farpas). A lista de papéis de cada luta está em <code>recursos/LEIA-ME.md</code>.</p>
 <h4>Os poderes de cada vitória</h4>
@@ -253,14 +255,15 @@ controles:['Controles',`<h4>Passeio</h4>
 <tr><td>Golpe para cima</td><td>W ou ↑ + golpe</td><td>▲ + ✦</td></tr><tr><td>Golpe para baixo (quica)</td><td>S ou ↓ + golpe no ar</td><td>▼ + ✦</td></tr>
 <tr><td>Avanço</td><td>K, C ou Shift</td><td>»</td></tr><tr><td>Cura (gasta luz)</td><td>H</td><td>◉</td></tr><tr><td>Magias: para frente, para cima (W + F), para baixo no ar (S + F)</td><td>F</td><td>✧</td></tr>
 <tr><td>Escalar paredes (garras)</td><td>encostar na parede no ar, empurrar contra ela e pular</td><td>—</td></tr><tr><td>Super avanço</td><td>segurar L e soltar</td><td>—</td></tr>
-<tr><td>Conversar, ler uma placa, examinar uma relíquia, abrir a página que acabou de pegar</td><td>W, ↑ ou E</td><td>▲</td></tr><tr><td>Mapa</td><td>M</td><td>—</td></tr><tr><td>Poderes</td><td>I (ou Tab, só no Jogo)</td><td>botão Poderes</td></tr><tr><td>Ir para uma área já aberta</td><td>clique no mapa à direita</td><td>Passeio, rolar, Jogo</td></tr></table></div>
+<tr><td>Conversar, ler uma placa, examinar uma relíquia, sentar no banco, abrir a página que acabou de pegar</td><td>W, ↑ ou E</td><td>▲</td></tr><tr><td>Levantar do banco</td><td>andar, pular, golpe ou avanço</td><td>◀ ▶ ⤒</td></tr><tr><td>Mapa</td><td>M</td><td>—</td></tr><tr><td>Poderes</td><td>I (ou Tab, só no Jogo)</td><td>botão Poderes</td></tr><tr><td>Ir para uma área já aberta</td><td>clique no mapa à direita</td><td>Passeio, rolar, Jogo</td></tr></table></div>
 <ul><li>Cada matéria tem uma <b>placa de pedra</b> no salão (o resumo da área) e as atividades viram <b>páginas soltas</b> pelas salas: encoste para pegar. Um estandarte marca a metade do <b>1º trimestre</b> e a do <b>2º</b>.</li>
-<li>No fim de cada matéria, a fenda leva à <b>arena do Guardião</b>. A saída só abre quando ele cai; cada vitória libera poderes. Começa-se só com o avanço e a cura.</li>
+<li>No fim de cada matéria, depois de uma antessala com banco, fica a <b>arena do Guardião</b>, fechada por portões. A saída só abre quando ele cai; cada vitória libera poderes. Começa-se só com o avanço e a cura.</li>
+<li>Há <b>bancos</b> na vila, antes de cada arena e na Trajetória: sentar enche a vida e marca o lugar onde você desperta se cair.</li>
 <li>Na vila moram o <b>Ancião</b> e a <b>Cartógrafa</b>; pelo caminho há outros moradores e uma <b>larva presa num pote</b> na gruta de cada matéria (dois golpes quebram o pote).</li>
 <li>Depois da câmara de cada área, uma ala segue para os lados. No fim dela há uma <b>parede com trincas</b>: golpeie três vezes. O que você acha fica guardado neste navegador.</li>
-<li>Você tem 5 máscaras de vida (6 com as cinco larvas libertadas). Ao perder todas, volta ao último chão firme; numa arena, volta à câmara de cima e a luta recomeça.</li>
+<li>Você tem 5 máscaras de vida (6 com as cinco larvas libertadas). Ao perder todas, a tela escurece e você desperta sentado no último banco; numa luta, no banco da antessala, e o Guardião recomeça. Cair no Fosso devolve ao último chão firme.</li>
 <li>Criaturas derrotadas soltam fragmentos de luz, contados no painel.</li>
-<li>Para descer, procure a fenda brilhante no chão de cada área.</li>
+<li>Para seguir, procure a fenda brilhante no chão ou a passagem para a terra do lado: algumas terras ficam lado a lado.</li>
 <li>Com o Guia, os Poderes ou o player de música abertos, o jogo pausa.</li></ul>`]};
 const gt=$('gtabs');Object.entries(GUIDE).forEach(([k,[n]])=>{const b=document.createElement('button');b.type='button';b.role='tab';b.dataset.tab=k;b.textContent=n;b.onclick=()=>showTab(k);gt.appendChild(b)});
 function showTab(k){if(!GUIDE[k])k='comeco';$('gbody').innerHTML=GUIDE[k][1];if(k==='pasta'&&typeof renderFolderStatus==='function')renderFolderStatus();$('gbody').scrollTop=0;gt.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k))}

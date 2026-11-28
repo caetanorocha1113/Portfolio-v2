@@ -2,7 +2,7 @@ const TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function hx(h){h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
+function hx(h){h=h.replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
 function rgba(h,a){const[r,g,b]=hx(h);return`rgba(${r},${g},${b},${a})`}
 function mix(h1,h2,t){const a=hx(h1),b=hx(h2);return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('')}
 function noise(r){const v=Array.from({length:512},r);return x=>{const i=Math.floor(x),f=x-i,a=v[((i%512)+512)%512],b=v[(((i+1)%512)+512)%512],t=(1-Math.cos(f*Math.PI))/2;return a+(b-a)*t}}

@@ -59,6 +59,8 @@ recursos/personagem/
 | `land/` | ao tocar o chão e ao se preparar para pular | não | idle |
 | `look-up/` | parado segurando W | sim | idle |
 | `look-down/` | parado segurando S | sim | idle |
+| `sit/` | sentado num banco (e ao despertar depois de cair) | não (fica no último quadro) | idle |
+| `wake/` | levantando do banco | não | idle |
 
 ### Animações dos poderes
 
@@ -313,6 +315,20 @@ O site procura primeiro pelo **id da área** e depois pelo **nome do tema** dela
 - `encaixe`: `cobrir` (padrão) ou `conter`.
 - `sujeira`: `false` tira o grão de papel velho por cima.
 
+### Bancos
+
+Os bancos também moram em `fundos/` (`.webp` ou `.png`). Há um na vila, um na **antessala** de cada Guardião (a sala com banco logo antes da arena) e um no salão da Trajetória. Sentar (**▲** ou **E** perto dele) enche a vida e marca o banco: quem cai desperta sentado no último banco. Durante uma luta, o banco que vale é o da antessala, antes da entrada da arena.
+
+| Arquivo | Onde |
+|---|---|
+| `Town_bench` | vila e Trajetória |
+| `Mantis_bench` | Humanas |
+| `Pay_bench0012` | Matemática e Técnico |
+| `Salubra_bench` | Linguagens |
+| `Unn_bench` | Natureza |
+
+Sem a imagem, o banco é desenhado a tinta. A escala é a mesma dos personagens (a dos quadros do seu personagem).
+
 ## 5. Efeitos sonoros — `recursos/sons/`
 
 **Nomes curtos** (valem primeiro, se existirem):
@@ -355,6 +371,33 @@ Para usar outro arquivo num evento, crie `sons/sons.json`: `{ "pulo": "personage
 **Vozes das criaturas:** são sintetizadas (susto, ataque, tiro, raio, dano, morte, explosão…), com a voz escolhida pelo nome do inimigo ou pelo campo `voz`. Para trocar por arquivos: `sons/inimigos/<pasta do inimigo>/<evento>.wav`, com o evento entre `alerta`, `ataque`, `tiro`, `laser`, `dano`, `bloqueio`, `morte`, `explosao`, `surgir`, `sumir`, `pulo`, `pouso`, `passo`, `asa`, `nuvem`, `esporo`, `pancada`.
 
 Os sons do cenário (vasos e caixas quebrando, lanternas, folhas, borboletas) também são sintetizados.
+
+### Sons dos Guardiões, moradores, larvas e alguns inimigos — `sons/outro/`
+
+Os arquivos que você colocou em `sons/outro/` (em subpastas como `Mantis Enemies/`, `Soul Master/`, `Grimm/`, `Hornet/`, `Elderbug/`, `Iselda/`, `Sly/`, `Grubs/`, `Moss Enemies/`, `UI/`) já estão ligados aos momentos do jogo, pelo nome do arquivo (em qualquer subpasta de `sons/`). Cada momento tem uma lista de arquivos e toca um deles, sorteado. Eles só são lidos quando a criatura está por perto (são `.wav` grandes); antes disso, e sem eles, a voz sintetizada toca no lugar.
+
+| Quem (a pasta da ficha) | Momentos e arquivos |
+|---|---|
+| `Mantis Lords` (Humanas) | portão `mantis_lords_gate_close` (e `Mantis_Lords_Door_close` ao abrir), saltos `mantis_lord_jump_off_*` e `mantis_lord_misc_jump_*`, chegadas `mantis_lord_land_*`, investida `mantis_lord_horizontal_dash`, subida `mantis_lord_whoosh_to_above`, queda `mantis_lord_down_slash` e `_impact`, foice `mantis_heavy_flyer_projectile_throw`, lança `mantis_sword`, morte `Mantis_Lord_death_01…03` |
+| `Soul Master` (Matemática) | raiva `Soul_Master_Angry_01…07`, conjurar `Soul_Master_Cast_01…04`, orbes `mage_lord_summon_projectiles` e `mage_lord_projectile_impact`, aparecer `mage_lord_onscreen_appear`, investida `mage_lord_dash`, queda `mage_lord_strike_prepare` e `_impact`, tonto `Soul_Master_Stun`, queda final `Soul_Master_First_Death_Hit` e `mage_lord_glass_floor_break` |
+| `Troupe Master Grimm` (Linguagens, e o morador antes da arena) | grito `grimm_scream`, sumir e surgir `grimm_teleport_out` / `_in`, golpes `Grimm_attack_*`, morcegos `grimm_fireball_cast`, capa `grimm_cape_open_for_cast`, espinhos `grimm_spikes_pt_2_shoot_up` e `_pt_3_shrivel_back`, balão `grimm_balloon_shooting_fireballs_loop`, fim `grimm_explode_into_bats` e `Grimm_long_defeat_03`; como morador: falas `Grimm_talk_*`, estalo `Grimm_click`, despedida `Grimm_parting_voice`, `Grimm_appear` |
+| `Hornet` (Técnico) | floreio `Hornet_Fight_Flourish_02`, gritos `Hornet_Fight_Yell_03…09` e `Hornet_Fight_Laugh_*`, pulo `hornet_jump` / `hornet_small_jump`, pouso `hornet_ground_land`, investida `hornet_dash`, agulha `hornet_needle_throw` / `_thow` e `hornet_needle_catch`, esfera `hornet_cast_multiple_attack`, guarda `hornet_parry_prepare` e `hornet_parry`, farpas `hornet_needle_thow_spin`, tonta `Hornet_Fight_Stun_*`, queda `Hornet_Fight_Death_01` |
+| `Elderbug` (Ancião), `Iselda` (Cartógrafa), `Sly` (Velho Mestre) | uma voz a cada fala: `Elderbug_01…05` (a primeira conversa começa com `Elderbug_first_call`; a flor, `Elderbug_flower`), `Iselda_Shop_talk_*`, `Sly_talk*`; o Mestre geme caído (`sly_groan_01`), acorda (`Sly_wake_01`, `Sly_wake_talk`) e se curva (`Sly_bow`) |
+| `Grub` (larvas) | choro no pote `Grub_sad_idle_*` e `grub_sad_*`, libertada `grub_free_1` / `_2`, aceno na vila `Grub_wave*`, fala `grub_idle_*` |
+| `Mosskin`, `Moss Charger`, `Mantis Youth`, `Mantis Warrior`, `Soul Twister` (inimigos) | ataque e morte `Mosskin_attack_*` / `_death_*`; `moss_charger_emerge`, `_charging`, `_return`, `_leafy_explode`; `mantis_flyer_child_awake` / `_charge`; `mantis_heavy_attack*`, `mantis_steps_back`, `mantis_sword`; `mage_lord_onscreen_appear`, `mage_lord_projectile_shoot` / `_charge` |
+| `UI` (interface) | banco `ui_save-resources`, mapa grande `ui_map_update`, menu do início `ui_change_selection` (passar o mouse) e `ui_button_confirm` (escolher) |
+
+Para trocar um momento, use `sons/sons.json` com a chave `"Pasta:momento"` e uma lista de arquivos (caminho a partir de `sons/`); `null` deixa o momento em silêncio:
+
+```json
+{ "Hornet:grito": ["outro/Hornet/Hornet_Fight_Yell_05.wav"], "Grub:choro": null }
+```
+
+Os nomes dos momentos estão em `SONS_DONO`, no fim de `js/05b-sons.js`.
+
+### Sons da abertura
+
+A abertura usa a música `musicas/02 Enter Hallownest` e estes arquivos (todos opcionais; sem eles, ela usa só os sons sintetizados): `mantis_lords_gate_lower_loop` e `mantis_lords_gate_close` (correntes e o baque do livro), `hero_shade_dash_charge_pt_1`, `mage_lord_projectile_charge`, `hero_nail_art_charge_initiate`, `_loop` e `_complete`, `hero_super_dash_charge` (a luz crescendo), `mage_lord_glass_floor_break`, `hero_void_quake_impact` e `hero_fury_charm_burst` (o estouro), `mantis_lord_whoosh_to_above`, `hero_shade_dash_1` e `hero_dash` (as páginas voando), `hero_dream_nail_slash` e `ui_save-resources` (as marcas do selo) e `hero_quake_spell_impact` (o título). Eles ficam nos caminhos de hoje (`sons/outro/…` e `sons/personagem/…`): se mudar um de lugar, a abertura deixa de tocá-lo.
 
 - Formatos: `.ogg` `.mp3` `.wav`.
 - Corte o silêncio do começo. `passo` e `golpe` tocam muito: deixe-os com menos de 0,3 s.
@@ -408,6 +451,7 @@ Tamanho bom para capa: quadrada, entre 300 e 800 px (imagens maiores também fun
 
 - Formatos: `.mp3` `.ogg` `.m4a`.
 - Para repetir sem emenda, exporte cortado no ponto de loop.
+- A abertura toca `02 Enter Hallownest`. Para trocar, escreva o nome do arquivo em `"abertura": { "musica": "43 Dream" }` no `conteudo/portfolio.json`.
 
 ## 7. HUD — `recursos/hud/`
 
@@ -429,7 +473,7 @@ O medidor de luz e as máscaras de vida do modo Jogo. Tudo opcional: sem estes a
 
 ## 8. Chefes (Guardiões) — `recursos/Bosses/`
 
-Cada matéria termina numa **arena**, embaixo da câmara do 2º trimestre. No modo Jogo, quem cai nela enfrenta o Guardião da matéria: o buraco de cima se fecha e a saída, no chão do outro lado da arena, só abre quando ele cai. Vencer libera os poderes da matéria (o campo `jogo.poder_recompensa` em `conteudo/portfolio.json`) e abre o caminho para a terra seguinte. No Passeio nada trava: o Guardião aparece calmo na arena.
+Cada matéria termina numa **arena fechada**, depois da câmara do 2º trimestre e de uma **antessala com banco**. No modo Jogo, ao entrar na arena, o portão de trás desce e o Guardião aparece; o portão do outro lado só sobe quando ele cai. A câmera fica presa na arena (tudo cabe na tela) e o minimapa some durante a luta. Quem cai na luta desperta no banco da antessala, antes da entrada, e o Guardião volta ao começo. Vencer libera os poderes da matéria (o campo `jogo.poder_recompensa` em `conteudo/portfolio.json`) e abre o caminho para a terra seguinte. No Passeio nada trava: o Guardião aparece calmo na arena.
 
 Uma pasta por chefe (uma subpasta por animação, quadros `1.png`, `2.png`…), descrita em `Bosses/chefes.json`:
 
@@ -464,8 +508,9 @@ Uma pasta por chefe (uma subpasta por animação, quadros `1.png`, `2.png`…), 
 | `olha_esquerda` | `true` se os quadros desenham o chefe virado para a esquerda |
 | `animacoes` | papel → subpasta (ou lista de subpastas tocadas em sequência). Começando por `inimigos/`, `Bosses/` ou `NPCs/`, vale o caminho a partir de `recursos/` (o Guardião do Número usa os orbes do Soul Twister assim) |
 | `fps`, `repetir` | quadros por segundo e quais papéis tocam em laço (`padrao` vale para os outros) |
-| `escala` | aumenta ou diminui o desenho (`1` = a mesma escala do personagem) |
-| `brilho` | quanto o desenho clareia para não sumir no fundo (padrão `0.1`) |
+| `escala` | aumenta ou diminui o desenho (`1` = a mesma escala do personagem; os Guardiões das Eras usam `1.35`) |
+| `viradas` | papéis cujos quadros olham para o lado contrário dos outros (nos Guardiões das Eras, os da parede: a parede fica à direita no desenho) |
+| `ancora` | papel → `[x, y]`, de 0 a 1: o ponto do quadro que fica parado no lugar do chefe (nos da parede, o lado da parede: `[0.93, 0.52]`). Sem ele, vale o meio do quadro |
 | `filhote` | (`ninhada`) a pasta, no `inimigos.json`, do filhote que ela solta |
 
 **Lutas** (o roteiro de cada uma está em `js/08c-chefes.js`):

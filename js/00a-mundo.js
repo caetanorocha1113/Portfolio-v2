@@ -48,87 +48,105 @@
     const V = add(novaSala('vila', 0, 0, -1500, 5200, 1500));
     V.ceu = true;
     regs[0].dir = 1;
-    let buracoX = V.x + V.w - 560, acima = V, fundoMax = 0, dir = -1;
+    const filas = [[V]], segredos = [], selos = [], bancos = [];
+    let buracoX = V.x + V.w - 560, acima = V, fundoMax = 0, dir = -1, base = 0, ultima = null;
     V.buracosChao.push([buracoX - BURACO / 2, buracoX + BURACO / 2]);
-    const filas = [[V]], segredos = [], selos = [];
+    bancos.push({ reg: 0, sala: V.id, fx: .48 });
     /* porão secreto à esquerda da vila, atrás de uma parede falsa */
     const SV = add(novaSala('segredo', 0, V.x - 1150, -600, 1150, 600));
     liga(SV, V, 1); SV.secreta = true;
     segredos.push({ chave: 'vila', sala: SV.id, viz: V.id, x: V.x });
+    /* como se entra em cada região: de cima (um poço) ou do lado (um portal, na mesma altura da anterior).
+       As duas formas se alternam: o mapa cresce para baixo e também para os lados. A última (o fim) é sempre por cima. */
+    const entra = regs.map((g, i) => i <= 1 || i === N - 1 ? 'v' : i % 2 === 0 ? 'h' : 'v');
+    const ALTURA_LINHA = 1950;
 
     for (let i = 1; i < N; i++) {
-      const r = rng((semente || 7) * 1000 + i * 77), fim = i === N - 1, chefe = !fim && !!regs[i].chefe;
+      const r = rng((semente || 7) * 1000 + i * 77), fim = i === N - 1, chefe = !fim && !!regs[i].chefe, saida = i < N - 1 ? entra[i + 1] : null;
+      if (entra[i] === 'v' && i > 1) dir = -dir;
       regs[i].dir = dir;
-      /* o salão guarda o 1º trimestre; a câmara, maior que antes, o 2º */
-      const Hw = fim ? 2900 : Math.round(entre(3400, 4200, r)), Hh = fim ? 1450 : Math.round(entre(1080, 1300, r));
-      const Cw = Math.round(entre(850, 1350, r)), Ch = 400;
+      /* o salão guarda o 1º trimestre; a câmara, o 2º */
+      const Hw = fim ? 2900 : Math.round(entre(3200, 4000, r)), Hh = fim ? 1450 : Math.round(entre(1080, 1300, r));
+      const Cw = Math.round(entre(850, 1300, r)), Ch = 400;
       const Aw = Math.round(entre(2300, 2900, r)), Ah = Math.round(entre(950, 1150, r));
-      const ordem = fim ? ['fim'] : r() < .5 ? ['salao', 'corredor', 'camara'] : ['corredor', 'salao', 'camara'];
-      const maxH = fim ? Hh : Math.max(Hh, Ah, Ch);
-      /* poço: do buraco da sala de cima até a base da nova fileira (abaixo de tudo o que já existe) */
-      const base = fundoMax + ROCHA + maxH, Sw = 620, Sy = acima.y + acima.h;
-      const S = add(novaSala('poco', i, buracoX - Sw / 2, Sy, Sw, base - Sy));
-      S.buracosTeto.push([buracoX - BURACO / 2, buracoX + BURACO / 2]);
-      /* o poço junta duas terras: em cima ainda tem a cor da região de onde se vem */
-      S.temaAcima = acima.regiao !== i ? regs[acima.regiao].tema : null; S.regiaoAcima = acima.regiao !== i ? acima.regiao : null;
-      let cursor = dir > 0 ? S.x + S.w : S.x, anterior = S, tri = 1;
-      const fila = [S];
-      for (const t of ordem) {
-        const [w, h] = t === 'salao' || t === 'fim' ? [Hw, Hh] : t === 'corredor' ? [Cw, Ch] : [Aw, Ah];
-        const x = dir > 0 ? cursor : cursor - w, s = add(novaSala(t, i, x, base - h, w, h));
-        cursor = dir > 0 ? x + w : x;
-        if (t === 'camara') tri = 2;
-        if (!fim) s.tri = tri;
-        liga(anterior, s, dir);
-        anterior = s; fila.push(s);
-      }
-      fundoMax = Math.max(fundoMax, base);
-      if (fim) {
-        const F = anterior;
-        F.abismo = dir > 0 ? [F.x + 1050, F.x + F.w + 1] : [F.x - 1, F.x + F.w - 1050];
+      const fila = [];
+      let cursor, anterior;
+      if (entra[i] === 'v') {
+        /* poço: do buraco da sala de cima até a base de uma fileira nova (abaixo de tudo o que já existe) */
+        base = fundoMax + ROCHA + (fim ? Hh : ALTURA_LINHA);
+        const Sw = 620, Sy = acima.y + acima.h;
+        const S = add(novaSala('poco', i, buracoX - Sw / 2, Sy, Sw, base - Sy));
+        S.buracosTeto.push([buracoX - BURACO / 2, buracoX + BURACO / 2]);
+        /* o poço junta duas terras: em cima ainda tem a cor da região de onde se vem */
+        S.temaAcima = acima.regiao !== i ? regs[acima.regiao].tema : null; S.regiaoAcima = acima.regiao !== i ? acima.regiao : null;
+        cursor = dir > 0 ? S.x + S.w : S.x; anterior = S; fila.push(S);
       } else {
-        /* gruta sob o salão: um desvio para explorar no modo Jogo (lado alternado) */
-        {
-          const H = fila.find(s => s.tipo === 'salao'), gw = 1200, gh = 680;
-          const gx = Math.round(H.x + H.w * (i % 2 ? .32 : .62) - gw / 2 + (r() - .5) * H.w * .12), hx = gx + gw / 2;
-          const G = add(novaSala('gruta', i, gx, H.y + H.h, gw, gh));
-          G.tri = 1;
-          H.buracosChao.push([hx - 130, hx + 130]);
-          G.buracosTeto.push([hx - 130, hx + 130]);
-          fundoMax = Math.max(fundoMax, G.y + G.h);
-        }
-        /* buraco no fim da câmara: leva à arena do Guardião (ou, sem Guardião, ao poço da próxima região) */
-        const A = anterior, hx = dir > 0 ? A.x + A.w - 700 : A.x + 700;
-        A.buracosChao.push([hx - BURACO / 2, hx + BURACO / 2]);
-        if (chefe) {
-          /* arena: uma sala fechada embaixo da câmara. Cai-se nela pelo buraco; a saída, no chão do outro lado,
-             fica selada até o Guardião cair (js/04d-chefes.js). Do lado de lá, um balcão alto junto da parede. */
-          const Wa = 2600, Ha = 1250, perto = 420, ax = dir > 0 ? hx - perto : hx + perto - Wa;
-          const Ar = add(novaSala('arena', i, ax, base, Wa, Ha)), sx = dir > 0 ? ax + Wa - 520 : ax + 520;
-          Ar.buracosTeto.push([hx - BURACO / 2, hx + BURACO / 2]);
-          Ar.buracosChao.push([sx - BURACO / 2, sx + BURACO / 2]);
-          Ar.entrada = hx; Ar.saida = sx; Ar.dir = dir;
-          selos.push({ chave: regs[i].id || 'r' + i, reg: i, sala: Ar.id, dir,
-            entrada: { x0: hx - BURACO / 2 - 24, x1: hx + BURACO / 2 + 24, y0: base - 70, y1: base + 150 },
-            saida: { x0: sx - BURACO / 2 - 8, x1: sx + BURACO / 2 + 8, y: base + Ha }, aberto: false, fechado: false });
-          fila.arena = Ar;
-          acima = Ar; buracoX = sx;
-          fundoMax = Math.max(fundoMax, Ar.y + Ar.h);
-        } else { acima = A; buracoX = hx; }
-        /* a ala depois da câmara: passagem, galeria e, atrás de uma parede falsa, a sala secreta */
-        let c2 = dir > 0 ? A.x + A.w : A.x, ant = A;
-        const ala = [['passagem', Math.round(entre(700, 1000, r)), 450], ['galeria', Math.round(entre(2200, 2800, r)), Math.round(entre(900, Math.min(1100, maxH), r))], ['segredo', Math.round(entre(1000, 1300, r)), Math.round(entre(560, 680, r))]];
-        for (const [t, w, h] of ala) {
-          const x = dir > 0 ? c2 : c2 - w, s2 = add(novaSala(t, i, x, base - h, w, h));
-          s2.tri = 2;
-          c2 = dir > 0 ? x + w : x;
-          liga(ant, s2, dir);
-          if (t === 'segredo') { s2.secreta = true; segredos.push({ chave: regs[i].id || 'r' + i, sala: s2.id, viz: ant.id, x: dir > 0 ? x : x + w }); }
+        /* portal: entra-se pelo lado, pela porta de saída da região anterior, na mesma altura */
+        const w = Math.round(entre(800, 1000, r)), h = 600, x = dir > 0 ? ultima.x + ultima.w : ultima.x - w;
+        const P = add(novaSala('portal', i, x, base - h, w, h));
+        P.temaAntes = regs[ultima.regiao].tema; P.regiaoAntes = ultima.regiao; P.dir = dir;
+        liga(ultima, P, dir);
+        cursor = dir > 0 ? P.x + P.w : P.x; anterior = P; fila.push(P);
+      }
+      const poe = (t, w, h, extra) => { const x = dir > 0 ? cursor : cursor - w, s = add(novaSala(t, i, x, base - h, w, h)); cursor = dir > 0 ? x + w : x; liga(anterior, s, dir); anterior = s; fila.push(s); return Object.assign(s, extra || {}); };
+      if (fim) {
+        const F = poe('fim', Hw, Hh);
+        F.abismo = dir > 0 ? [F.x + 1050, F.x + F.w + 1] : [F.x - 1, F.x + F.w - 1050];
+        fundoMax = Math.max(fundoMax, base);
+        filas.push(fila);
+        continue;
+      }
+      const H = poe('salao', Hw, Hh, { tri: 1 }), Co = poe('corredor', Cw, Ch, { tri: 1 }), A = poe('camara', Aw, Ah, { tri: 2 });
+      fundoMax = Math.max(fundoMax, base);
+      /* gruta sob o salão (1º trimestre) */
+      {
+        const gw = 1200, gh = 680, gx = Math.round(H.x + H.w * (i % 2 ? .3 : .6) - gw / 2 + (r() - .5) * H.w * .1), hx = gx + gw / 2;
+        const G = add(novaSala('gruta', i, gx, base, gw, gh)); G.tri = 1;
+        H.buracosChao.push([hx - 130, hx + 130]); G.buracosTeto.push([hx - 130, hx + 130]);
+        fundoMax = Math.max(fundoMax, G.y + G.h);
+      }
+      /* mirante em cima do salão: um buraco no teto, alcançado pelas plataformas (com o salto duplo ou as garras) */
+      {
+        const mw = 1100, mh = 480, mx = Math.round(H.x + H.w * (i % 2 ? .72 : .28)), M = add(novaSala('mirante', i, mx - mw / 2, H.y - mh, mw, mh));
+        M.tri = 1; H.buracosTeto.push([mx - 120, mx + 120]); M.buracosChao.push([mx - 120, mx + 120]); H.mirante = mx;
+      }
+      /* galeria sob a câmara (2º trimestre), com a passagem e a sala secreta seguindo por baixo da antessala e da arena
+         (numa região que sai por um buraco na própria câmara, a ala vai para trás, para não cruzar o poço seguinte) */
+      {
+        const frente = chefe || saida !== 'v', ld = frente ? dir : -dir;
+        const gw = Math.round(entre(1800, 2200, r)), gh = Math.round(entre(760, 900, r)), gx = frente ? (dir > 0 ? A.x + A.w * .28 : A.x + A.w * .72 - gw) : (dir > 0 ? A.x + A.w * .55 - gw : A.x + A.w * .45), hx = ld > 0 ? gx + 260 : gx + gw - 260;
+        const G = add(novaSala('galeria', i, gx, base, gw, gh)); G.tri = 2; G.dir = ld;
+        A.buracosChao.push([hx - 130, hx + 130]); G.buracosTeto.push([hx - 130, hx + 130]);
+        let c2 = ld > 0 ? G.x + G.w : G.x, ant = G;
+        for (const [t, w, h] of (frente ? [['passagem', Math.round(entre(700, 900, r)), 450]] : []).concat([['segredo', Math.round(entre(1000, 1200, r)), Math.round(entre(560, 660, r))]])) {
+          const x = ld > 0 ? c2 : c2 - w, s2 = add(novaSala(t, i, x, base + gh - h, w, h)); s2.tri = 2;
+          c2 = ld > 0 ? x + w : x; liga(ant, s2, ld);
+          if (t === 'segredo') { s2.secreta = true; segredos.push({ chave: regs[i].id || 'r' + i, sala: s2.id, viz: ant.id, x: ld > 0 ? x : x + w }); }
           ant = s2;
         }
+        fundoMax = Math.max(fundoMax, G.y + G.h);
       }
+      if (chefe) {
+        /* antessala com o banco e, depois, a arena: uma sala fechada, com um portão de cada lado.
+           O de entrada fecha quando a luta começa; o de saída só abre quando o Guardião cai (js/08c-chefes.js). */
+        const As = poe('antessala', 900, 620);
+        bancos.push({ reg: i, sala: As.id, fx: .5, antessala: true });
+        /* a arena cabe numa tela (a câmera fica presa nela durante a luta): os Guardiões sempre à vista */
+        const Wa = 1500, Ha = 1000, Ar = poe('arena', Wa, Ha, { dir });
+        const ex = dir > 0 ? Ar.x : Ar.x + Ar.w, sx = dir > 0 ? Ar.x + Ar.w : Ar.x;
+        selos.push({ chave: regs[i].id || 'r' + i, reg: i, sala: Ar.id, antessala: As.id, dir,
+          entrada: { x0: ex - 34, x1: ex + 34, y0: base - PORTA - 40, y1: base + 6, x: ex },
+          saida: { x0: sx - 34, x1: sx + 34, y0: base - PORTA - 40, y1: base + 6, x: sx }, aberto: false, fechado: false, trancado: false });
+        fila.arena = Ar;
+      } else bancos.push({ reg: i, sala: H.id, fx: .5 });
+      /* a saída da região: pelo lado (a próxima continua na mesma altura) ou por um buraco no chão (a próxima fica embaixo) */
+      if (saida === 'v') {
+        const B = chefe ? poe('beiral', 820, 560) : A, hx = dir > 0 ? B.x + B.w - (chefe ? 300 : 700) : B.x + (chefe ? 300 : 700);
+        B.buracosChao.push([hx - BURACO / 2, hx + BURACO / 2]);
+        acima = B; buracoX = hx; B.saidaBuraco = true;
+      }
+      ultima = anterior;
       filas.push(fila);
-      dir = -dir;
     }
 
     for (const s of salas) moldar(s, rng(5000 + s.id * 31));
@@ -136,14 +154,12 @@
     for (const g of segredos) { const S = salas[g.sala], base = S.y + S.h; g.parede = { x0: g.x - 46, x1: g.x + 46, y0: base - PORTA - 30, y1: base + 6 }; g.aberto = false; }
     for (const s of salas) plataformas(s, rng(9000 + s.id * 17));
     for (const s of salas) vagas(s, rng(13000 + s.id * 29));
-    /* degraus que aparecem na arena depois da vitória: sobem até o buraco por onde se entrou */
-    for (const q of selos) {
-      const Ar = salas[q.sala], piso = Ar.y + Ar.h, d = q.dir, hx = Ar.entrada;
-      q.degraus = [];
-      for (let k = 0, y = piso - 190; y > Ar.y + 60; k++, y -= 185) q.degraus.push({ x: hx + d * (k % 2 ? -150 : 210) + d * 60, y: Math.round(y), w: 170, degrau: true });
-    }
+    /* bancos: no chão firme da sala (o motor desenha e deixa sentar) */
+    for (const b of bancos) { const S = salas[b.sala]; let x = S.x + S.w * b.fx;
+      for (const d of [0, 60, -60, 120, -120, 200, -200]) { const c = chaoEm(S, x + d); if (c === c && !S.buracosChao.some(([a, q]) => x + d > a - 140 && x + d < q + 140)) { x += d; break; } }
+      b.x = Math.round(x); b.y = chaoEm(S, b.x); }
 
-    const m = { salas, regioes: regs, PASSO, PORTA, segredos, selos };
+    const m = { salas, regioes: regs, PASSO, PORTA, segredos, selos, bancos };
     m.rota = rota(m, filas);
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const s of salas) { x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x + s.w); y1 = Math.max(y1, s.y + s.h); }
@@ -161,15 +177,16 @@
   function moldar(s, r) {
     const n = Math.ceil(s.w / PASSO) + 1, base = s.y + s.h, topo = s.y;
     s.n = n; s.chao = new Float32Array(n); s.teto = new Float32Array(n);
-    const amp = { vila: [70, 0], salao: [80, 120], corredor: [16, 34], passagem: [22, 40], camara: [55, 90], galeria: [70, 110], segredo: [30, 60], poco: [0, 40], gruta: [45, 80], fim: [40, 70], arena: [8, 70] }[s.tipo] || [40, 60];
-    /* a arena fica logo abaixo de outras salas: o teto desce um pouco (rocha firme entre as duas), menos no buraco de entrada */
-    const folgaTeto = s.tipo === 'arena' ? 150 : 0;
+    const amp = { vila: [70, 0], salao: [80, 120], corredor: [16, 34], passagem: [22, 40], camara: [55, 90], galeria: [70, 110], segredo: [30, 60], poco: [0, 40], gruta: [45, 80], fim: [40, 70],
+      arena: [0, 26], antessala: [8, 30], portal: [18, 40], beiral: [18, 40], mirante: [30, 50] }[s.tipo] || [40, 60];
+    /* na arena e na antessala a porta é só a porta: o teto fica alto até perto da parede (uma sala fechada, de paredes retas) */
+    const folgaTeto = 0, largaPorta = s.tipo === 'arena' || s.tipo === 'antessala' ? 90 : 300;
     const nc = ruido(r), nt = ruido(r), nt2 = ruido(r);
     const dist = (x, [a, b]) => x < a ? a - x : x > b ? x - b : 0;
     for (let k = 0; k < n; k++) {
       const lx = Math.min(k * PASSO, s.w), x = s.x + lx;
       const bump = amp[0] * nc(lx / 420), pend = amp[1] * Math.pow(nt(lx / 300), 1.6) + amp[1] * .5 * Math.pow(nt2(lx / 80), 3);
-      const wE = s.ligE ? suave((lx - 50) / 300) : 1, wD = s.ligD ? suave((s.w - lx - 50) / 300) : 1, wp = Math.min(wE, wD);
+      const wE = s.ligE ? suave((lx - 50) / largaPorta) : 1, wD = s.ligD ? suave((s.w - lx - 50) / largaPorta) : 1, wp = Math.min(wE, wD);
       let wb = 1;
       for (const h of s.buracosChao) wb = Math.min(wb, suave((dist(x, h) - 20) / 170));
       let chao = base - bump * Math.min(wp, wb);
@@ -202,10 +219,13 @@
     } else if (s.tipo === 'gruta') {
       const [a, b] = s.buracosTeto[0], cx = (a + b) / 2, base = s.y + s.h;
       P.push({ x: cx - 190, y: base - 170, w: 150 }, { x: cx + 170, y: base - 335, w: 150 }, { x: cx - 40, y: base - 505, w: 170 });
-    } else if (s.tipo === 'arena') {
-      /* o balcão do Guardião, alto, junto da parede do fundo (de onde ele olha quem cai na arena) */
-      const d = s.dir || 1, fundo = d > 0 ? s.x + s.w : s.x;
-      P.push({ x: Math.round(fundo - d * 250), y: s.y + s.h - 400, w: 400, balcao: true });
+    }
+    /* degraus até o buraco do mirante, no teto do salão */
+    if (s.tipo === 'salao' && s.mirante) {
+      for (let i = P.length - 1; i >= 0; i--) if (Math.abs(P[i].x - s.mirante) < 330) P.splice(i, 1);
+      const c = chaoEm(s, s.mirante);
+      const piso = c === c ? c : s.y + s.h;
+      for (let k = 1, y = piso - 205; y > s.y + 150; k++, y -= 205) P.push({ x: s.mirante + (k % 2 ? -150 : 150), y: Math.round(y), w: 150 });
     }
   }
 
@@ -214,8 +234,8 @@
     const V = s.vagas, perto = x => s.buracosChao.some(([a, b]) => x > a - 70 && x < b + 70) || (s.abismo && x > s.abismo[0] - 40 && x < s.abismo[1] + 40);
     const margem = 90;
     /* um ou dois marcos grandes nos salões e na vila */
-    if (s.tipo === 'salao' || s.tipo === 'vila' || s.tipo === 'fim' || s.tipo === 'camara' || s.tipo === 'galeria' || s.tipo === 'gruta' || s.tipo === 'arena') {
-      const q = s.tipo === 'vila' ? 4 : s.tipo === 'salao' || s.tipo === 'galeria' ? 3 : s.tipo === 'camara' || s.tipo === 'arena' ? 2 : 1;
+    if (s.tipo === 'salao' || s.tipo === 'vila' || s.tipo === 'fim' || s.tipo === 'camara' || s.tipo === 'galeria' || s.tipo === 'gruta' || s.tipo === 'mirante' || s.tipo === 'portal') {
+      const q = s.tipo === 'vila' ? 4 : s.tipo === 'salao' || s.tipo === 'galeria' ? 3 : s.tipo === 'camara' ? 2 : 1;
       for (let k = 0; k < q; k++) {
         const x = s.x + s.w * (.12 + .76 * (k + .2 + r() * .6) / q);
         if (perto(x) || x < s.x + (s.ligE ? 420 : 200) || x > s.x + s.w - (s.ligD ? 420 : 200)) continue;
@@ -234,7 +254,7 @@
     }
     /* lugares para inimigos: ao longo do chão, longe de portas e buracos, espaçados */
     s.vagasInimigo = [];
-    if (s.tipo !== 'poco' && s.tipo !== 'segredo' && s.tipo !== 'arena') for (let x = s.x + (s.ligE ? 360 : 200) + r() * 120; x < s.x + s.w - (s.ligD ? 360 : 200); x += 260 + r() * 160) {
+    if (s.tipo !== 'poco' && s.tipo !== 'segredo' && s.tipo !== 'arena' && s.tipo !== 'antessala' && s.tipo !== 'beiral') for (let x = s.x + (s.ligE ? 360 : 200) + r() * 120; x < s.x + s.w - (s.ligD ? 360 : 200); x += 260 + r() * 160) {
       if (perto(x)) continue;
       const c = chaoEm(s, x); if (c !== c) continue;
       s.vagasInimigo.push({ x, y: c });
@@ -265,26 +285,30 @@
     no(bv[0] - 36, chao(V, bv[0] - 36), 0, V);
     m.regioes[0].rota = 0;
     for (let f = 1; f < filas.length; f++) {
-      const fila = filas[f], S = fila[0], dir = m.regioes[S.regiao].dir;
-      m.regioes[S.regiao].rota = R.length;
-      /* desce o poço pelas plataformas */
-      S.plataformas.slice().sort((a, b) => a.y - b.y).forEach(p => no(p.x, p.y, 1, S));
-      const pe = dir > 0 ? S.x + S.w - 70 : S.x + 70;
-      no(pe, chao(S, pe), 1, S);
-      for (let k = 1; k < fila.length; k++) {
-        const s = fila[k], ent = dir > 0 ? s.x + 70 : s.x + s.w - 70, sai = dir > 0 ? s.x + s.w - 70 : s.x + 70;
+      const fila = filas[f], S0 = fila[0], dir = m.regioes[S0.regiao].dir;
+      m.regioes[S0.regiao].rota = R.length;
+      for (const s of fila) {
+        /* poço: desce pelas plataformas e sai pela porta de baixo */
+        if (s.tipo === 'poco') {
+          s.plataformas.slice().sort((a, b) => a.y - b.y).forEach(p => no(p.x, p.y, 1, s));
+          const pe = dir > 0 ? s.x + s.w - 70 : s.x + 70;
+          no(pe, chao(s, pe), 1, s);
+          continue;
+        }
+        /* as outras: entra por um lado e atravessa até o outro, pulando os buracos do chão */
+        const ent = dir > 0 ? s.x + 70 : s.x + s.w - 70, sai = dir > 0 ? s.x + s.w - 70 : s.x + 70;
         const em = x => (x - ent) * dir;
         no(ent, chao(s, ent), 0, s);
-        /* buracos e plataformas no caminho, na ordem em que aparecem */
         const eventos = [];
         s.buracosChao.forEach(b => eventos.push({ t: 'b', b, x: dir > 0 ? b[0] : b[1] }));
-        if (s.tipo === 'salao' && s.plataformas.length) { const p = s.plataformas[(s.id * 7) % s.plataformas.length]; eventos.push({ t: 'p', p, x: p.x - dir * (p.w / 2 + 120) }); }
+        if (s.tipo === 'salao' && s.plataformas.length) { const p = s.plataformas[(s.id * 7) % s.plataformas.length]; if (p.y > s.y + s.h - 420) eventos.push({ t: 'p', p, x: p.x - dir * (p.w / 2 + 120) }); }
         eventos.sort((a, b) => em(a.x) - em(b.x));
-        let ultimoBuraco = null;
+        let parar = null;
         for (const e of eventos) {
           if (e.t === 'b') {
             const antes = dir > 0 ? e.b[0] - 36 : e.b[1] + 36, depois = dir > 0 ? e.b[1] + 36 : e.b[0] - 36;
-            if (k === fila.length - 1 && e.b === s.buracosChao[s.buracosChao.length - 1] && s.tipo === 'camara') { ultimoBuraco = antes; continue; }
+            /* o buraco de saída da região (no beiral ou na câmara): o caminho para na beirada e cai no próximo poço */
+            if (s.saidaBuraco && e.b === s.buracosChao[s.buracosChao.length - 1]) { parar = antes; continue; }
             no(antes, chao(s, antes), 0, s); no(depois, chao(s, depois), 1, s);
           } else {
             const a = e.x, b2 = e.p.x + dir * (e.p.w / 2 + 130);
@@ -294,15 +318,9 @@
             no(a, ca, 0, s); no(e.p.x, e.p.y, 1, s); no(b2, cb, 1, s);
           }
         }
-        if (ultimoBuraco != null) no(ultimoBuraco, chao(s, ultimoBuraco), 0, s);
+        if (parar != null) no(parar, chao(s, parar), 0, s);
         else if (s.tipo === 'fim') { const borda = dir > 0 ? s.abismo[0] - 60 : s.abismo[1] + 60; no(borda, chao(s, borda), 0, s); }
         else no(sai, chao(s, sai), 0, s);
-      }
-      /* arena do Guardião: cai pelo buraco da câmara, atravessa o chão e desce pela saída do outro lado */
-      if (fila.arena) {
-        const Ar = fila.arena, pouso = Ar.entrada + dir * 70, b = Ar.buracosChao[0], antes = dir > 0 ? b[0] - 36 : b[1] + 36;
-        no(pouso, chao(Ar, pouso), 1, Ar);
-        no(antes, chao(Ar, antes), 0, Ar);
       }
     }
     /* distância acumulada, para ligar a rolagem da página ao caminho */
@@ -317,8 +335,10 @@
     const G = m.segredos || [], SL = m.selos || [];
     function dentro(x, y) {
       for (const g of G) { const p = g.parede; if (!g.aberto && p && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return false; }
-      /* durante a luta, o buraco por onde se entrou na arena fica tampado */
-      for (const q of SL) { const e = q.entrada; if (q.fechado && x >= e.x0 && x <= e.x1 && y >= e.y0 && y <= e.y1) return false; }
+      /* portões da arena: o de entrada fecha durante a luta; o de saída fica trancado até o Guardião cair (só no modo Jogo) */
+      for (const q of SL) { const e = q.entrada, o = q.saida;
+        if (q.fechado && x >= e.x0 && x <= e.x1 && y >= e.y0 && y <= e.y1) return false;
+        if (q.trancado && x >= o.x0 && x <= o.x1 && y >= o.y0 && y <= o.y1) return false; }
       for (const s of S) {
         if (x < s.x - .5 || x > s.x + s.w + .5) continue;
         const f = chaoEm(s, x), t = tetoEm(s, x), fl = f !== f ? s.y + s.h + 2 : f;

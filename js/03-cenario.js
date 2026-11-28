@@ -60,7 +60,7 @@ function fundoDe(s){let f=fundos.get(s.id);if(!f){f={pronto:false,pedido:false,u
     if(fundos.size>14){const v=[...fundos.entries()].sort((a,b)=>a[1].uso-b[1].uso);for(let q=0;q<fundos.size-14;q++){const[id,o]=v[q];for(const k of['longe','perto'])if(o[k]&&o[k].bmp&&o[k].bmp.close)o[k].bmp.close();fundos.delete(id)}}}
   f.uso=usoTick;return f}
 function pintarFundoAqui(s,f){const out={};for(const camada of['longe','perto']){const d=medidasFundo(s,camada==='longe'?PAR_LONGE:PAR_PERTO),cv=novoCanvas(d.bw*d.rb,d.bh*d.rb),c=cv.getContext('2d');
-    try{if(camada==='longe'){pintarFundoLonge(c,s,d.bw,d.bh,d.rb,ASSETS.bg[s.regiao],s.regiaoAcima!=null?ASSETS.bg[s.regiaoAcima]:null);postFX(cv,c,d.rb,'back',s.id*7+3,VARIANTE[s.regiao])}else pintarFundoPerto(c,s,d.bw,d.bh,d.rb)}catch(e){console.warn('fundo',e)}
+    try{if(camada==='longe'){pintarFundoLonge(c,s,d.bw,d.bh,d.rb,ASSETS.bg[s.regiao],(s.regiaoAcima??s.regiaoAntes)!=null?ASSETS.bg[s.regiaoAcima??s.regiaoAntes]:null);postFX(cv,c,d.rb,'back',s.id*7+3,VARIANTE[s.regiao])}else pintarFundoPerto(c,s,d.bw,d.bh,d.rb)}catch(e){console.warn('fundo',e)}
     out[camada]={bmp:cv,bw:d.bw,bh:d.bh}}f.longe=out.longe;f.perto=out.perto;f.pronto=true}
 function rerenderRegion(i){for(const s of WORLD.salas)if(s.regiao===i){const f=fundos.get(s.id);if(f){for(const k of['longe','perto'])if(f[k]&&f[k].bmp&&f[k].bmp.close)f[k].bmp.close();fundos.delete(s.id)}}enviarFundoDono(i)}
 /* ask for what the camera needs (nearest first); without a Worker, paint one thing per frame here */

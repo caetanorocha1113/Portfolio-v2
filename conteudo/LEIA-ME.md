@@ -90,7 +90,7 @@ No modo Jogo, cada matéria esconde uma sala secreta atrás de uma parede falsa,
 
 ## Abertura
 
-`abertura.falas` são os três textos da abertura de cinema (desenhada a tinta: a gota, o livro, as páginas que viram o mapa e o título). `abertura.mostrar` pode ser `sempre`, `uma_vez_por_sessao` ou `nunca`.
+`abertura.falas` são os três textos da abertura de cinema: o primeiro aparece nas correntes, o segundo quando o medalhão do Atlas vai estourar e o terceiro no selo das matérias. `abertura.mostrar` pode ser `sempre`, `uma_vez_por_sessao` ou `nunca`. `abertura.musica` (opcional) é o nome de uma faixa de `recursos/musicas/` para a abertura (sem ele, `02 Enter Hallownest`).
 
 ## Compartilhamento
 

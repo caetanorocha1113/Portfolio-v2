@@ -317,6 +317,14 @@
     vistas.menu.addEventListener('pointerleave', () => { const f = document.activeElement; mostrar(f && vistas.menu.contains(f) && f.matches(comDica) ? f.dataset.dica : ''); });
     vistas.menu.addEventListener('focusin', e => { if (e.target.matches(comDica)) mostrar(e.target.dataset.dica); });
     vistas.menu.addEventListener('focusout', e => { if (!vistas.menu.contains(e.relatedTarget)) mostrar(''); });
+    /* a legenda guarda a altura do resumo: trocar pela dica (mais curta) não faz o menu pular embaixo do mouse */
+    const fixarLegenda = () => { if (!legenda.isConnected || !legenda.offsetParent) return; const dica = legenda.classList.contains('dica'), txt = dica ? legenda.textContent : '';
+      if (dica) mostrar(''); legenda.style.minHeight = ''; const h = legenda.offsetHeight; if (h) legenda.style.minHeight = h + 'px'; if (dica) mostrar(txt); };
+    requestAnimationFrame(fixarLegenda); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fixarLegenda);
+    let tLeg = 0; addEventListener('resize', () => { clearTimeout(tLeg); tLeg = setTimeout(fixarLegenda, 150); });
+    new MutationObserver(() => requestAnimationFrame(fixarLegenda)).observe(raiz, { attributes: true, attributeFilter: ['data-vista'] });
+    /* a abertura esconde a barra de rolagem enquanto cobre a tela: ao sair, a largura volta e a legenda é medida de novo */
+    new MutationObserver(() => { clearTimeout(tLeg); tLeg = setTimeout(fixarLegenda, 60); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     raiz.addEventListener('keydown', e => {
       if (e.key === 'Escape' && raiz.dataset.vista !== 'menu') { e.preventDefault(); abrir('menu', raiz.dataset.vista === 'mapa' ? bMapa : bDest); return; }
       if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || raiz.dataset.vista !== 'menu') return;

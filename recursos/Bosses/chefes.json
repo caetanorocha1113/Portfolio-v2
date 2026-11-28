@@ -9,6 +9,7 @@
       "vida": 10,
       "vida_fase2": 7,
       "musica": "29 Mantis Lords",
+      "escala": 1.35,
       "olha_esquerda": false,
       "animacoes": {
         "trono": "Throne Idle",
@@ -36,7 +37,9 @@
         "sair_morte": ["Death Leave 1", "Death Leave 2"]
       },
       "fps": { "padrao": 14, "trono": 1, "reverencia": 10, "gesto": 10, "gesto_triplo": 9, "chegar_investida": 16, "investida": 18, "fim_investida": 16, "chegar_queda": 22, "queda": 16, "pouso_queda": 14, "chegar_parede": 18, "arremesso": 14, "morte": 10 },
-      "repetir": { "trono": true, "investida": true, "queda": true }
+      "repetir": { "trono": true, "investida": true, "queda": true },
+      "viradas": ["chegar_parede", "pronto_parede", "arremesso", "sair_parede"],
+      "ancora": { "chegar_parede": [0.95, 0.65], "pronto_parede": [0.93, 0.52], "arremesso": [0.93, 0.52], "sair_parede": [0.95, 0.5] }
     },
     {
       "area": "matematica",
@@ -153,6 +156,7 @@
       "luta": "agulha",
       "vida": 30,
       "musica": "13 Hornet",
+      "escala": 1.2,
       "olha_esquerda": true,
       "animacoes": {
         "parado": "Idle",

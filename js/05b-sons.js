@@ -140,7 +140,64 @@ function vozInimigo(e,ev,v=1){const C=AU.C;if(!C||C.state!=='running'||!e)return
   const pasta=e.cfg&&e.cfg.pasta,buf=pasta&&ASSETS.sfx['ini:'+pasta+':'+ev];
   const out=saidaEm(x,y,v);if(!out)return;
   if(buf){const s=C.createBufferSource();s.buffer=buf;s.playbackRate.value=.95+Math.random()*.1;s.connect(out);s.start();return}
-  const voz=VOZ[vozDe(e)]||VOZ.geral,f=voz[ev]||VOZ_COMUM[ev]||VOZ.geral[ev];if(f)try{f(out,C.currentTime)}catch(err){}}
+  /* arquivos do dono (sons/outro/…) para esta criatura e este momento; sem eles, a voz sintetizada */
+  if(pasta){const r=tocarDono(pasta,ev,out);if(r===true||r==='silencio')return}
+  const base=ev in EV_BASE?EV_BASE[ev]:ev;if(base===null)return;
+  const voz=VOZ[vozDe(e)]||VOZ.geral,f=voz[ev]||voz[base]||VOZ_COMUM[ev]||VOZ_COMUM[base]||VOZ.geral[ev]||VOZ.geral[base];if(f)try{f(out,C.currentTime)}catch(err){}}
+
+/* ---------- sons do dono para os Guardiões, os moradores, as larvas, alguns inimigos e o banco (recursos/sons/outro/…) ----------
+   Para cada criatura (o nome da pasta dela) e cada momento, uma lista de arquivos de sons/ (nome sem a extensão, em qualquer
+   subpasta); toca um deles, sorteado. Só são lidos quando a criatura está por perto (os .wav são grandes).
+   sons/sons.json troca qualquer um: { "Hornet:grito": ["outro/Hornet/Hornet_Fight_Yell_03.wav"] } (null deixa sem som). */
+const n_=(p,a,b)=>Array.from({length:b-a+1},(_,i)=>p+String(a+i).padStart(2,'0'));
+const SONS_DONO={
+  'Mantis Lords':{portao:['mantis_lords_gate_close'],portao_abre:['Mantis_Lords_Door_close'],alerta:['mantis_sword'],salto:['mantis_lord_jump_off_ground','mantis_lord_misc_jump_1','mantis_lord_misc_jump_2'],
+    salto_parede:['mantis_lord_jump_off_cage'],chegada:['mantis_lord_land_on_ground'],chegada_parede:['mantis_lord_land_cage'],investida:['mantis_lord_horizontal_dash'],acima:['mantis_lord_whoosh_to_above'],
+    queda:['mantis_lord_down_slash'],pancada:['mantis_lord_down_slash_impact'],arremesso:['mantis_heavy_flyer_projectile_throw'],morte:n_('Mantis_Lord_death_',1,3)},
+  'Soul Master':{portao:['mantis_lords_gate_close'],portao_abre:['Mantis_Lords_Door_close'],alerta:n_('Soul_Master_Angry_',1,7),conjurar:n_('Soul_Master_Cast_',1,4),tiro:['mage_lord_summon_projectiles'],quebra:['mage_lord_projectile_impact'],
+    surgir:['mage_lord_onscreen_appear'],ataque:['mage_lord_dash'],queda_prepara:['mage_lord_strike_prepare'],pancada:['mage_lord_strike_impact'],atordoado:['Soul_Master_Stun'],morte:['Soul_Master_First_Death_Hit'],chao_quebra:['mage_lord_glass_floor_break']},
+  'Troupe Master Grimm':{portao:['mantis_lords_gate_close'],portao_abre:['Mantis_Lords_Door_close'],alerta:['grimm_scream'],surgir:['grimm_teleport_in'],sumir:['grimm_teleport_out'],ataque:['Grimm_attack_01','Grimm_attack_03','Grimm_attack_04'],
+    tiro:['grimm_fireball_cast'],bola:null,capa:['grimm_cape_open_for_cast'],espinho:['grimm_spikes_pt_2_shoot_up'],espinho_volta:['grimm_spikes_pt_3_shrivel_back'],balao:['grimm_balloon_shooting_fireballs_loop'],
+    explosao:['grimm_explode_into_bats'],morte:['Grimm_long_defeat_03'],fala:['Grimm_talk_02','Grimm_talk_03','Grimm_talk_05','Grimm_talk_06'],reverencia:['Grimm_parting_voice'],estalo:['Grimm_click'],aparece:['Grimm_appear']},
+  'Gruz Mother':{portao:['mantis_lords_gate_close'],portao_abre:['Mantis_Lords_Door_close']},
+  'Hornet':{portao:['mantis_lords_gate_close'],portao_abre:['Mantis_Lords_Door_close'],alerta:['Hornet_Fight_Flourish_02'],pulo:['hornet_jump','hornet_small_jump'],pouso:['hornet_ground_land'],ataque:['hornet_dash'],
+    grito:[...n_('Hornet_Fight_Yell_',3,9),'Hornet_Fight_Laugh_01','Hornet_Fight_Laugh_02'],arremesso:['hornet_needle_throw','hornet_needle_thow'],agulha_volta:['hornet_needle_catch'],esfera:['hornet_cast_multiple_attack'],
+    guarda:['hornet_parry_prepare'],contragolpe:['hornet_parry'],farpas:['hornet_needle_thow_spin'],atordoada:n_('Hornet_Fight_Stun_',1,3),morte:['Hornet_Fight_Death_01'],fala:n_('Hornet_Dialogue_Generic_',2,5)},
+  Elderbug:{fala:n_('Elderbug_',1,5),primeira:['Elderbug_first_call'],flor:['Elderbug_flower'],triste:['Elderbug_sad']},
+  Iselda:{fala:n_('Iselda_Shop_talk_',1,3),loja:['Iselda_Shop_Open']},
+  Sly:{fala:['Sly_talk','Sly_talk_02','Sly_talk_03','Sly_talk_04','Sly_talk_05'],acordar:['Sly_wake_01','Sly_wake_talk'],reverencia:['Sly_bow'],tonto:['sly_groan_01']},
+  Grub:{choro:[...n_('Grub_sad_idle_',1,4),'grub_sad_1','grub_sad_2','grub_sad_3'],livre:['grub_free_1','grub_free_2'],acenar:['Grub_wave',...n_('Grub_wave_',1,5)],fala:['grub_idle_01','grub_idle_02','grub_idle_03','grub_idle_04','grub_idle_06'],alerta:['grub_alert']},
+  Mosskin:{ataque:n_('Mosskin_attack_',1,3),morte:n_('Mosskin_death_',1,2)},
+  'Moss Charger':{surgir:['moss_charger_emerge'],ataque:['moss_charger_charging'],sumir:['moss_charger_return'],morte:['moss_charger_leafy_explode']},
+  'Mantis Youth':{alerta:['mantis_flyer_child_awake'],ataque:['mantis_flyer_child_charge']},
+  'Mantis Warrior':{alerta:['mantis_sword'],ataque:['mantis_heavy_attack','mantis_heavy_attack_up'],pulo:['mantis_heavy_two_steps_back','mantis_steps_back']},
+  'Soul Twister':{surgir:['mage_lord_onscreen_appear'],tiro:['mage_lord_projectile_shoot'],alerta:['mage_lord_projectile_charge']},
+  UI:{banco:['ui_save-resources'],mapa:['ui_map_update'],confirmar:['ui_button_confirm'],trocar:['ui_change_selection'],clique:['ui_option_click']}};
+/* momentos novos: sem arquivo, usam a voz sintetizada de um momento comum (null: só com arquivo; sem ele, silêncio) */
+const EV_BASE={portao_abre:'portao',salto_parede:'salto',chegada_parede:'chegada',conjurar:'alerta',capa:'alerta',espinho:'ataque',balao:'carga',bola:'tiro',esfera:'carga',contragolpe:'ataque',farpas:'arremesso',
+  queda_prepara:null,atordoado:null,atordoada:null,espinho_volta:null,chao_quebra:null,grito:null,agulha_volta:null,guarda:null,fala:null,primeira:null,flor:null,triste:null,loja:null,choro:null,livre:null,acenar:null,
+  reverencia:null,acordar:null,tonto:null,estalo:null,aparece:null};
+let SONS_CFG={},SOM_ARQ=null,somLendo=false;const SOM_BUF=new Map(),SOM_FILA=[];
+function arqDoSom(n){if(typeof INDEX==='undefined'||!INDEX||!INDEX.arquivos)return null;
+  if(!SOM_ARQ){SOM_ARQ={};for(const f of INDEX.arquivos){if(!/^sons\/.+\.(wav|ogg|mp3)$/i.test(f)||/__MACOSX|\/\._/.test(f))continue;const b=f.split('/').pop().replace(/\.[^.]+$/,'').toLowerCase();if(!SOM_ARQ[b])SOM_ARQ[b]=f}}
+  const s=String(n);if(/\.(wav|ogg|mp3)$/i.test(s)){const f='sons/'+s.replace(/^\/+|^sons\//g,'');return INDEX_SET&&INDEX_SET.has(f)?f:null}return SOM_ARQ[s.toLowerCase()]||null}
+function listaDoSom(pasta,ev){const k=pasta+':'+ev;if(Object.prototype.hasOwnProperty.call(SONS_CFG,k))return SONS_CFG[k]===null?null:[].concat(SONS_CFG[k]);const t=SONS_DONO[pasta];return t&&ev in t?t[ev]:undefined}
+async function lerFilaSons(){somLendo=true;while(SOM_FILA.length){const f=SOM_FILA.shift();if(SOM_BUF.has(f))continue;SOM_BUF.set(f,'lendo');
+    try{const b=await grab(f);SOM_BUF.set(f,b?await decodeAudio(b):null)}catch(e){SOM_BUF.set(f,null)}}somLendo=false}
+function pedirSons(fs){for(const f of fs)if(f&&!SOM_BUF.has(f)&&!SOM_FILA.includes(f))SOM_FILA.push(f);if(SOM_FILA.length&&!somLendo)lerFilaSons()}
+/* lê de antemão os sons de uma criatura (um arquivo de cada vez, para não travar o jogo) */
+function prepararSons(pasta){const t=SONS_DONO[pasta];if(!t)return;const fs=[];for(const ev of Object.keys(t)){const L=listaDoSom(pasta,ev);if(L)for(const n of L)fs.push(arqDoSom(n))}pedirSons(fs)}
+/* toca o som do dono para (pasta, momento) na saída dada: true se tocou, 'silencio' se o momento é sem som, false se não há (ou ainda não leu) */
+function tocarDono(pasta,ev,out){const L=listaDoSom(pasta,ev);if(L===null)return'silencio';if(!L||!L.length)return false;
+  const fs=L.map(arqDoSom).filter(Boolean);if(!fs.length)return false;const prontos=fs.filter(f=>SOM_BUF.get(f) instanceof AudioBuffer);
+  if(!prontos.length){pedirSons(fs);return false}
+  const s=AU.C.createBufferSource();s.buffer=SOM_BUF.get(prontos[(Math.random()*prontos.length)|0]);s.playbackRate.value=.97+Math.random()*.06;s.connect(out);s.start();return true}
+/* sons de interface (banco, mapa, menu): sem lugar no mapa */
+function somUI(ev,v=.55){const C=AU.C;if(!C||C.state!=='running')return false;return tocarDono('UI',ev,sfxOut(v))===true}
+/* o menu do Início: um toque ao passar e outro ao escolher (só com o som ligado) */
+{let ult=null;document.addEventListener('pointerover',e=>{const a=e.target.closest&&e.target.closest('.mi-item,.mi-extra,.mi-voltar');if(a&&a!==ult){ult=a;somUI('trocar',.22)}else if(!a)ult=null});
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.mi-item,.mi-extra,.mi-voltar'))somUI('confirmar',.4)},true)}
+
 
 /* sons novos do personagem, enquanto a pasta não tem o arquivo (o arquivo do dono sempre vem primeiro) */
 Object.assign(SYN,{

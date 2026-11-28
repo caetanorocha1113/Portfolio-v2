@@ -46,7 +46,8 @@ function abrirSegredo(g){g.aberto=true;if(!ACH.segredos.includes(g.chave)){ACH.s
 const COISAS=[];
 function chaoLivre(s,x){for(const d of[0,60,-60,120,-120,200,-200,300,-300]){const xx=clamp(x+d,s.x+90,s.x+s.w-90),c=MUNDO.chaoEm(s,xx);if(c===c)return xx}return s.x+s.w/2}
 function lugaresPagina(salas){const L=[];
-  for(const s of salas){if(s.tipo==='poco')continue;
+  /* nada de páginas no poço, na antessala, na arena do Guardião nem no beiral depois dela */
+  for(const s of salas){if(s.tipo==='poco'||s.tipo==='arena'||s.tipo==='antessala'||s.tipo==='beiral')continue;
     for(const p of s.plataformas)L.push({x:p.x,y:p.y-70,sala:s.id});
     if(s.tipo==='gruta'||s.tipo==='galeria'||s.tipo==='passagem'||s.tipo==='camara'){const x=chaoLivre(s,s.x+s.w*(.3+.4*((s.id*37)%10)/10));L.push({x,y:MUNDO.chaoEm(s,x)-70,sala:s.id})}}
   return L}
@@ -118,7 +119,7 @@ function desenharMarco(c,o){const Tm=ROCHA_TEMA[temaDe(o.tema)],x=o.x,y=o.y,lc=l
   c.font=`600 12px ${FONTE_TITULO()}`;c.fillStyle=rgba(lc,.75);c.fillText(ach+' / '+pg.length,x+sw*.5,y-110);
   dotAt(lc,x,y-150,90,.08);c.restore()}
 /* aviso "▲ Ler" escrito à mão em cima da coisa */
-function desenharAviso(o,Z,TX,TY){const alto=o.tipo==='placa'?186:o.tipo==='morador'&&typeof alturaMorador==='function'?alturaMorador(o.npc)+44:150,sx=(o.x*Z+TX)/FD,sy=((o.y-alto)*Z+TY)/FD,txt=o.tipo==='placa'?'Ler a placa':o.tipo==='morador'?'Conversar':'Examinar';
+function desenharAviso(o,Z,TX,TY){const alto=o.tipo==='placa'?186:o.tipo==='banco'?122:o.tipo==='morador'&&typeof alturaMorador==='function'?alturaMorador(o.npc)+44:150,sx=(o.x*Z+TX)/FD,sy=((o.y-alto)*Z+TY)/FD,txt=o.tipo==='placa'?'Ler a placa':o.tipo==='morador'?'Conversar':o.tipo==='banco'?'Sentar':'Examinar';
   fc.save();fc.setTransform(FD,0,0,FD,0,0);fc.globalAlpha=.94;fc.font=`600 15px ${FONTE_TITULO()}`;fc.textAlign='center';fc.textBaseline='middle';
   const w=fc.measureText('▲  '+txt).width+26;fc.fillStyle='rgba(6,5,10,.72)';fc.beginPath();fc.ellipse(sx,sy,w/2,17,0,0,TAU);fc.fill();
   fc.strokeStyle='rgba(232,224,207,.75)';fc.lineWidth=1.4;fc.beginPath();fc.moveTo(sx-w/2+8,sy+12);fc.quadraticCurveTo(sx,sy+16+Math.sin(T*3)*1.5,sx+w/2-8,sy+11);fc.stroke();
@@ -128,6 +129,7 @@ function desenharCoisas(Z,TX,TY){const jogo=MODE==='play',x0=CAM.x-VW*.75,x1=CAM
   for(const o of COISAS){if(o.x<x0||o.x>x1||o.y<y0||o.y>y1)continue;
     if(o.tipo==='placa')desenharPlaca(fc,o,o===pertoCoisa?1:0);
     else if(o.tipo==='marco')desenharMarco(fc,o);
+    else if(o.tipo==='banco'){if(typeof desenharBanco==='function')desenharBanco(fc,o)}
     else if(!jogo)continue;
     else if(o.tipo==='pagina'){if(!o.achada||o.voo>=0)desenharPagina(fc,o)}
     else if(o.tipo==='reliquia'&&o.seg.aberto)desenharReliquia(fc,o,o===pertoCoisa?1:0)}
@@ -147,13 +149,14 @@ function atualizarCoisas(dt){for(const g of SEGREDOS)g.tremor=Math.max(0,g.tremo
     if(o.tipo==='pagina'){if(!o.achada&&d<o.raio)pegarPagina(o);continue}
     if(o.tipo==='reliquia'&&!o.seg.aberto)continue;
     if(o.tipo==='morador'&&(!o.npc.ativo||!o.npc.vis))continue;
+    if(o.tipo==='banco'&&(PL.sentado||PL.levantando>0))continue;
     if(d<o.raio&&d<bd){bd=d;pertoCoisa=o}}
   const up=!!inp.up,agora=performance.now();
   if(((up&&!upAntes)||agora<cimaAte)&&!paused){if(pertoCoisa&&(PL.on||Math.abs(PL.vy)<80)){cimaAte=0;interagir(pertoCoisa)}else if(ultimoAchado&&agora<achadoAte){cimaAte=0;lerAchado()}}
   upAntes=up}
 addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.repeat||MODE!=='play'||paused||typing(e)||detalheAberto())return;
   if(pertoCoisa){interagir(pertoCoisa);e.preventDefault()}else if(ultimoAchado&&performance.now()<achadoAte){lerAchado();e.preventDefault()}});
-function interagir(o){if(o.tipo==='placa')abrirPainelArea(o.trajetoria?'trajetoria':o.area);else if(o.tipo==='reliquia')abrirOvo(o);else if(o.tipo==='morador'&&typeof falarCom==='function')falarCom(o.npc)}
+function interagir(o){if(o.tipo==='placa')abrirPainelArea(o.trajetoria?'trajetoria':o.area);else if(o.tipo==='reliquia')abrirOvo(o);else if(o.tipo==='morador'&&typeof falarCom==='function')falarCom(o.npc);else if(o.tipo==='banco'&&typeof sentarNoBanco==='function')sentarNoBanco(o.banco)}
 function pegarPagina(o){o.achada=true;o.voo=0;const id=o.areaId+'/'+o.atv;if(!ACH.paginas.includes(id)){ACH.paginas.push(id);guardarAchados()}
   sfx('coleta');burst(o.x,o.y,'#fff3d6',16,220);mostrarAchado(o);hudGame()}
 function mostrarAchado(o){const el=document.getElementById('achado');if(!el)return;ultimoAchado=o;achadoAte=performance.now()+7000;

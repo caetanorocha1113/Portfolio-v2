@@ -30,19 +30,19 @@ function spawnPoint(i){const st=REGS[i].rota;for(let k=st;k<ROUTE.length;k++){co
 const ASSETS={player:null,enemy:{},bg:{},sfx:{}};
 /* sprite sets: one structure for grid sheets (simple enemy sheets) and one-folder-per-animation frames (character) */
 const ANIM_KEYS=['parado','correr','pular','cair','golpe','golpe_cima','golpe_baixo','avanco','dano','morte','salto_duplo','pouso','olhar_cima','olhar_baixo',
-  'parede','salto_parede','lancar','acender','carregar','disparo','mergulho','clarao','passo_nevoa'];
+  'parede','salto_parede','lancar','acender','carregar','disparo','mergulho','clarao','passo_nevoa','sentar','levantar'];
 const FX_KEYS=['efeito_golpe','efeito_golpe_cima','efeito_golpe_baixo','efeito_salto_duplo','efeito_avanco',
   'efeito_faisca','efeito_mergulho','efeito_clarao','efeito_acender','efeito_disparo','efeito_passo_nevoa','efeito_acerto'];
 /* folder name (English) of each animation inside recursos/personagem/ */
 const FOLDER_NAME={parado:'idle',correr:'run',pular:'jump',cair:'fall',golpe:'attack',golpe_cima:'attack-up',golpe_baixo:'attack-down',avanco:'dash',dano:'hurt',morte:'death',salto_duplo:'double-jump',pouso:'land',olhar_cima:'look-up',olhar_baixo:'look-down',
-  parede:'wall-slide',salto_parede:'wall-jump',carregar:'superdash-charge',disparo:'superdash',passo_nevoa:'shadow-dash',lancar:'spell',mergulho:'dive',clarao:'spell-up',acender:'heal',
+  parede:'wall-slide',salto_parede:'wall-jump',carregar:'superdash-charge',disparo:'superdash',passo_nevoa:'shadow-dash',lancar:'spell',mergulho:'dive',clarao:'spell-up',acender:'heal',sentar:'sit',levantar:'wake',
   efeito_golpe:'fx-attack',efeito_golpe_cima:'fx-attack-up',efeito_golpe_baixo:'fx-attack-down',efeito_salto_duplo:'fx-double-jump',efeito_avanco:'fx-dash',efeito_faisca:'fx-spell',efeito_mergulho:'fx-dive',efeito_clarao:'fx-spell-up',efeito_acender:'fx-heal',efeito_disparo:'fx-superdash',efeito_passo_nevoa:'fx-shadow-dash',efeito_acerto:'fx-hit'};
 const KEY_OF_FOLDER=Object.fromEntries(Object.entries(FOLDER_NAME).map(([k,v])=>[v,k]));
 const FPS_DEF={parado:6,correr:12,pular:8,cair:8,golpe:18,golpe_cima:18,golpe_baixo:18,avanco:14,dano:8,morte:8,salto_duplo:14,pouso:16,olhar_cima:6,olhar_baixo:6,efeito_golpe:24,efeito_golpe_cima:24,efeito_golpe_baixo:24,efeito_salto_duplo:18,efeito_avanco:20,
-  parede:8,salto_parede:14,lancar:16,acender:10,carregar:12,disparo:14,mergulho:12,clarao:16,passo_nevoa:16,efeito_faisca:16,efeito_mergulho:18,efeito_clarao:18,efeito_acender:12,efeito_disparo:16,efeito_passo_nevoa:18,efeito_acerto:20};
-const ANIM_ONCE={golpe:1,golpe_cima:1,golpe_baixo:1,dano:1,morte:1,salto_duplo:1,pouso:1,efeito_golpe:1,efeito_golpe_cima:1,efeito_golpe_baixo:1,efeito_salto_duplo:1,efeito_avanco:1,salto_parede:1,lancar:1,clarao:1,efeito_mergulho:1,efeito_clarao:1,efeito_passo_nevoa:1,efeito_acerto:1};
+  parede:8,salto_parede:14,lancar:16,acender:10,carregar:12,disparo:14,mergulho:12,clarao:16,passo_nevoa:16,sentar:10,levantar:10,efeito_faisca:16,efeito_mergulho:18,efeito_clarao:18,efeito_acender:12,efeito_disparo:16,efeito_passo_nevoa:18,efeito_acerto:20};
+const ANIM_ONCE={sentar:1,levantar:1,golpe:1,golpe_cima:1,golpe_baixo:1,dano:1,morte:1,salto_duplo:1,pouso:1,efeito_golpe:1,efeito_golpe_cima:1,efeito_golpe_baixo:1,efeito_salto_duplo:1,efeito_avanco:1,salto_parede:1,lancar:1,clarao:1,efeito_mergulho:1,efeito_clarao:1,efeito_passo_nevoa:1,efeito_acerto:1};
 const ANIM_FALLBACK={golpe_cima:'golpe',golpe_baixo:'golpe',salto_duplo:'pular',pouso:'parado',morte:'dano',olhar_cima:'parado',olhar_baixo:'parado',dano:'parado',golpe:'parado',avanco:'correr',cair:'pular',pular:'parado',correr:'parado',
-  parede:'cair',salto_parede:'pular',lancar:'golpe',acender:'parado',carregar:'parado',disparo:'avanco',mergulho:'cair',clarao:'golpe_cima',passo_nevoa:'avanco'};
+  parede:'cair',salto_parede:'pular',lancar:'golpe',acender:'parado',carregar:'parado',disparo:'avanco',mergulho:'cair',clarao:'golpe_cima',passo_nevoa:'avanco',sentar:'parado',levantar:'parado'};
 const normKey=s=>String(s).toLowerCase().replace(/\.[a-z0-9]+$/,'').trim();
 const animKey=s=>normKey(s).replace(/[-\s]+/g,'_');
 const trailNum=s=>{const m=String(s).match(/(\d+)\D*$/);return m?+m[1]:-1};
@@ -132,6 +132,9 @@ function burst(x,y,col,n,sp){for(let k=0;k<n;k++){const a=Math.random()*TAU,v=sp
 
 /* ---------- camera: follows the character; inside a room it stops at the walls (shows a little rock) ---------- */
 function alvoCamera(x,y,vies){const s=WORLD.salaEm(x,y-40);let tx=x+vies*VW,ty=y-VH*.27;
+  /* luta com um Guardião: a câmera fica presa na arena, com o chão embaixo (como uma sala de chefe) */
+  const B=typeof chefeLutando!=='undefined'&&MODE==='play'?chefeLutando:null;
+  if(B&&s===B.sala){tx=s.x+s.w/2;ty=B.piso-VH*.36;return[tx,ty]}
   if(s){if(s.w+400>VW)tx=clamp(tx,s.x+VW/2-200,s.x+s.w-VW/2+200);else tx=s.x+s.w/2;
     const top=s.y-160,bot=s.y+s.h+300;if(bot-top>VH)ty=clamp(ty,top+VH/2,bot-VH/2);else ty=(top+bot)/2}
   return[tx,ty]}
@@ -171,22 +174,23 @@ function updateAuto(dt){const s=SC;alvoPasseio=distanciaDaRolagem();const ti=noD
 /* ---------- Jogo: full platformer on the map ---------- */
 const PL={luz:0,landT:0,x:0,y:0,vx:0,vy:0,on:null,face:1,coy:0,jumps:0,dash:0,dashCD:0,atk:0,atkCD:0,atkDir:0,inv:0,hp:5,max:5,frags:0,cp:null,ok:null,dead:0,abyss:0,sq:1,ph:0,flut:0,F:0,stepT:0,trailT:0,spellT:0,spellKind:'',healT:0,sdashCharge:0,sdash:0,wall:0,wallJumpT:0};
 const inp={left:0,right:0,up:0,down:0,jump:0,corrida:0};let jumpQ=0,atkQ=0,dashQ=0,poderQ=0,acenderQ=0,corridaQ=0;
-function spawnEm(x,y){PL.x=x;PL.y=y;PL.vx=PL.vy=0;PL.on={t:'g'};PL.cp={x,y};PL.ok={x,y};PL.dash=0;PL.abyss=0}
+function spawnEm(x,y){PL.x=x;PL.y=y;PL.vx=PL.vy=0;PL.on={t:'g'};PL.cp={x,y};PL.ok={x,y};PL.dash=0;PL.abyss=0;PL.sentado=false;PL.levantando=0}
 function spawnAt(i){const n=spawnPoint(i);spawnEm(n.x,n.y)}
 function teleportTo(i){if(typeof regiaoLiberada==='function'&&!regiaoLiberada(i)){avisoSelado(limiteLiberado());return}
   if(typeof veuDeTinta==='function')veuDeTinta(()=>{spawnAt(i);PL.inv=1;moverCamera(PL.x,PL.y,0,0,true)});else{spawnAt(i);PL.inv=1;moverCamera(PL.x,PL.y,0,0,true)}}
 function setMode(m){if(m===MODE)return;MODE=m;document.documentElement.classList.toggle('playing',m==='play');
   if(typeof pararLoops==='function')pararLoops();
-  if(m==='play'){const r0=L.ready?(WORLD.salaEm(L.x,L.y-40)||{}).regiao:0,livre=r0==null||typeof regiaoLiberada!=='function'||regiaoLiberada(r0);
+  if(m==='play'){PL.sentado=false;PL.levantando=0;const r0=L.ready?(WORLD.salaEm(L.x,L.y-40)||{}).regiao:0,livre=r0==null||typeof regiaoLiberada!=='function'||regiaoLiberada(r0);
     if(L.ready&&livre)spawnEm(L.x,L.y);else{const lim=typeof limiteLiberado==='function'?limiteLiberado():0;spawnAt(L.ready?lim:0);moverCamera(PL.x,PL.y,0,0,true);if(L.ready)setTimeout(()=>avisoSelado(lim),500)}PL.on=null;PL.hp=PL.max;PL.inv=1;PL.dead=0;PL.abyss=0;hudGame();showHint(true);sfx('espada',.8)}
   else{let best=0,bd=1e9;ROUTE.forEach((n,k)=>{const d=Math.hypot(n.x-PL.x,(n.y-PL.y)*2);if(d<bd){bd=d;best=k}});L.i=L.ni=best;L.mode='idle';L.x=ROUTE[best].x;L.y=ROUTE[best].y;
     window.scrollTo({top:Math.max(0,rolagemDaDistancia(ROUTE[best].s)),behavior:'instant'});showHint(false)}
   updateModeUI()}
-function hurtPlayer(src){if(PL.inv>0||PL.dead>0||PL.dash>0)return;PL.hp--;PL.inv=1.3;const d=src.x>PL.x?-1:1;
+function hurtPlayer(src){if(PL.inv>0||PL.dead>0||PL.dash>0)return;PL.sentado=false;PL.levantando=0;PL.hp--;PL.inv=1.3;const d=src.x>PL.x?-1:1;
   /* a flyer that touches the character bounces off instead of sitting on top of it */
   if(src.estado&&src.air){src.vx=-d*300;src.vy=-160;if(src.beh==='perseguir')mudar(src,'recuperar')}
   PL.vx=d*420;PL.vy=-430;PL.on=null;sfx('dano');shake.t=.3;shake.a=7;hitstop=.08;burst(PL.x,PL.y-30,'#ffffff',14,260);hudGame();
-  if(PL.hp<=0){PL.dead=1.8;if(typeof pararLoops==='function')pararLoops();sfx('morte');burst(PL.x,PL.y-30,lcOf(lastIdx),30,320)}}
+  if(PL.hp<=0){PL.dead=2.4;PL.sentado=false;hitstop=.3;if(typeof pararLoops==='function')pararLoops();sfx('morte');burst(PL.x,PL.y-30,lcOf(lastIdx),30,320);
+    for(let k=0;k<3;k++)setTimeout(()=>burst(PL.x,PL.y-40,'#f4ecd9',16,220+k*120),120+k*160)}}
 function dropFrags(x,y,n){for(let k=0;k<n;k++)frags.push({x,y,vx:(Math.random()-.5)*300,vy:-(250+Math.random()*350),t:0})}
 function playerAttack(){const f=PL.face,d=PL.atkDir;let box;
   if(d<0)box={x:PL.x,y:PL.y-88,hw:36,hh:44};else if(d>0)box={x:PL.x,y:PL.y+28,hw:32,hh:40};else box={x:PL.x+f*40,y:PL.y-32,hw:36,hh:32};
@@ -199,7 +203,11 @@ function playerAttack(){const f=PL.face,d=PL.atkDir;let box;
   if(hit){hitstop=.06;shake.t=.14;shake.a=4;if(d>0){PL.vy=-760;PL.jumps=0}else if(d===0)PL.vx-=f*160}}
 function updatePlay(dt){const k=K;
   PL.inv=Math.max(0,PL.inv-dt);PL.landT=Math.max(0,PL.landT-dt);PL.dashCD-=dt;PL.atkCD-=dt;PL.atk=Math.max(0,PL.atk-dt);PL.coy-=dt;jumpQ-=dt;atkQ-=dt;dashQ-=dt;poderQ-=dt;acenderQ-=dt;corridaQ-=dt;PL.flut=Math.max(0,PL.flut-dt*2.5);PL.sq+=(1-PL.sq)*Math.min(1,dt*12);PL.spellT=Math.max(0,PL.spellT-dt);PL.healT=Math.max(0,PL.healT-dt);PL.wallJumpT=Math.max(0,PL.wallJumpT-dt);
-  if(PL.dead>0){PL.dead-=dt;if(PL.dead<=0){spawnEm(PL.cp.x,PL.cp.y);PL.hp=PL.max;PL.inv=1.5;moverCamera(PL.x,PL.y,0,0,true);if(typeof veuAbrir==='function')veuAbrir();hudGame();toast('O pequeno viajante desperta no último chão firme.')}return}
+  /* caiu: escurece, e o viajante desperta sentado no último banco (antes da arena, numa luta) */
+  if(PL.dead>0){PL.dead-=dt;if(PL.dead<=0){const b=PL.banco||PL.cp;spawnEm(b.x,b.y);PL.hp=PL.max;PL.inv=PL.banco?0:1.5;PL.sentado=!!PL.banco;PL.levantando=0;heroAnimName='';moverCamera(PL.x,PL.y,0,0,true);if(typeof veuAbrir==='function')veuAbrir();hudGame()}return}
+  /* sentado no banco: qualquer comando faz levantar */
+  if(PL.sentado){PL.vx=PL.vy=0;const quer=((inp.right?1:0)-(inp.left?1:0))!==0||jumpQ>0||atkQ>0||dashQ>0;if(quer){PL.sentado=false;PL.levantando=.42;PL.inv=Math.max(PL.inv,.6);jumpQ=atkQ=dashQ=0;heroAnimName=''}else{moverCamera(PL.x,PL.y,0,dt,false);return}}
+  if(PL.levantando>0){PL.levantando-=dt;PL.vx=0;moverCamera(PL.x,PL.y,0,dt,false);return}
   if(PL.abyss>0){PL.abyss-=dt;PL.y+=50*dt;if(PL.abyss<=0){spawnEm(PL.cp.x,PL.cp.y);PL.inv=1;moverCamera(PL.x,PL.y,0,0,true);if(typeof veuAbrir==='function')veuAbrir()}return}
   const dir=(inp.right?1:0)-(inp.left?1:0);
   if(dashQ>0&&!temPoder('avanco')){dashQ=0;poderBloqueado('avanco')}
@@ -262,6 +270,8 @@ let heroAnimName='',heroAnimT0=0,HERO_PRONTO=false;
 function heroAnim(){
   if(MODE==='play'){
     if(PL.dead>0)return'morte';
+    if(PL.sentado)return'sentar';
+    if(PL.levantando>0)return'levantar';
     if(PL.inv>1.05)return'dano';
     if(PL.sdash>0)return'disparo';
     if(PL.sdashCharge>0)return'carregar';
@@ -311,7 +321,6 @@ function drawWorld(dt,ox,oy){const lc=lcOf(lastIdx),ws=SC*.82,Z=ZOOM*FD,TX=FW*FD
     else if(e.k==='sentinel')eSentinel(ac,e.x,sy,ws*1.05,e.face,T*3+e.bob,e.P,e.fl);else if(e.k==='dropper')eDropper(ac,e.x,e.top,sy,ws,e.P,e.fl,T+e.bob);
     else if(e.k==='jelly')eJelly(ac,e.x,sy,ws*1.2,e.P,e.fl,T,e.bob);
     somaCaixa(bT,e.x,sy-40,120,140)}
-  if(typeof desenharChefes==='function')desenharChefes(bS);
   /* the character */
   const an=heroAnim();if(an!==heroAnimName){heroAnimName=an;heroAnimT0=T}let glowOn=false;
   if(mostra){const spr=ASSETS.player;
@@ -327,7 +336,7 @@ function drawWorld(dt,ox,oy){const lc=lcOf(lastIdx),ws=SC*.82,Z=ZOOM*FD,TX=FW*FD
   /* effects */
   fc.save();fc.setTransform(Z,0,0,Z,TX,TY);
   desenharEfeitosInimigos();
-  if(typeof desenharTirosTinta==='function')desenharTirosTinta();
+  if(typeof desenharTirosChefe==='function')desenharTirosChefe();
   if(mostra&&glowOn){const dark=TEMA[clamp(lastIdx,0,TEMA.length-1)]===6?1:0;dotAt(lc,H.x,H.y-46,(150+dark*120)*K,.09+dark*.1)}
   for(let k=sfxSprites.length-1;k>=0;k--){const e=sfxSprites[k];e.t+=dt;if(!ASSETS.player||e.t>e.len+.02){sfxSprites.splice(k,1);continue}fc.save();fc.translate(e.x,e.y);fc.rotate(e.rot);drawSprite(fc,ASSETS.player,e.a,e.t,0,0,e.face,84*K,0,true);fc.restore()}
   for(let k=slashes.length-1;k>=0;k--){const s=slashes[k];s.t+=dt;if(s.t>.18){slashes.splice(k,1);continue}drawSlash(s,lc)}
@@ -337,7 +346,10 @@ function drawWorld(dt,ox,oy){const lc=lcOf(lastIdx),ws=SC*.82,Z=ZOOM*FD,TX=FW*FD
   fc.restore();
   desenharFrente();
   fc.save();fc.setTransform(FD,0,0,FD,0,0);
-  if(MODE==='play'&&PL.dead>0){fc.fillStyle=`rgba(3,2,6,${clamp(1-PL.dead/1.8,0,1)*.9})`;fc.fillRect(0,0,FW,FH)}
+  if(MODE==='play'&&PL.dead>0){const q=clamp(1-(PL.dead-.5)/1.6,0,1);fc.fillStyle=`rgba(3,2,6,${q*.97})`;fc.fillRect(0,0,FW,FH);
+    /* a frase no escuro, antes de despertar no banco */
+    const a=clamp((1.3-PL.dead)/.35,0,1)*clamp(PL.dead/.25,0,1);if(a>0){fc.globalAlpha=a;fc.textAlign='center';fc.textBaseline='middle';fc.fillStyle='#ece6d8';fc.font=`italic 500 ${Math.round(clamp(FW/34,20,34))}px ${(getComputedStyle(document.documentElement).getPropertyValue('--body')||'serif').trim()}`;
+      fc.fillText(PL.banco?'O viajante cai… e desperta no banco.':'O viajante cai… e desperta.',FW/2,FH*.48);fc.globalAlpha=1}}
   if(MODE==='play'&&PL.abyss>0){fc.fillStyle=`rgba(245,242,255,${clamp(1-PL.abyss/2.2,0,1)*.85})`;fc.fillRect(0,0,FW,FH)}
   fc.restore()}
 /* update (characters, enemies, camera); returns the current region */

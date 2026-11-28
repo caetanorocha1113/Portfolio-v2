@@ -98,6 +98,8 @@ async function loadFolder(){const note=(grupo,arquivo,ok,nota)=>FOLDER.push({gru
         const dir='personagem/'+sub.replace(/^\/+|\/+$/g,'')+'/';
         let pad=2,f=await probe(dir+'01',['png']);if(!f){pad=1;f=await probe(dir+'1',['png'])}
         const arr=[];for(let i=1;f&&i<200;i++){const fr=await frameFromBlob(f.blob);if(fr)arr.push(fr);else vazios.push(f.file);f=await probe(dir+String(i+1).padStart(pad,'0'),['png'])}
+        /* sem quadros numerados (1.png…), qualquer nome da pasta vale, na ordem do índice (Knight_sit0000.png…) */
+        if(!arr.length&&listDir(dir)){const lst=listDir(dir);for(const fl of lst){const b=await grab(fl);const fr=b&&await frameFromBlob(b);if(fr)arr.push(fr);else vazios.push(fl)}}
         if(arr.length)lists[k]=arr;
       }));
       if(!Object.keys(lists).length)return note('Personagem','personagem/idle/1.png (ou configure files em settings.json)',null);
@@ -118,6 +120,7 @@ async function loadFolder(){const note=(grupo,arquivo,ok,nota)=>FOLDER.push({gru
   /* chefes e NPCs: aqui só as fichas; os quadros carregam quando a pessoa chega perto (js/08c-chefes.js, js/08d-moradores.js) */
   if(typeof carregarFichasChefes==='function')jobs.push(carregarFichasChefes());
   if(typeof carregarFichasMoradores==='function')jobs.push(carregarFichasMoradores());
+  if(typeof carregarBancos==='function')jobs.push(carregarBancos());
   jobs.push(carregarHud(note));
   await Promise.all(jobs);
   carregarSonsPasta(note).then(()=>renderFolderStatus());
@@ -200,7 +203,8 @@ const SOM_NOME={pulo:'pulo',salto_duplo:'salto duplo',pouso:'pouso',pouso_forte:
   loop_parede:'deslizar na parede',loop_queda:'queda longa',loop_corrida:'corrida de cristal'};
 const EVENTOS_INIMIGO=['alerta','ataque','tiro','laser','dano','bloqueio','morte','explosao','surgir','sumir','pulo','pouso','passo','asa','nuvem','esporo','pancada'];
 async function carregarSonsPasta(note){if(!INDEX)return;
-  const cfg=await probeJSON('sons/sons.json')||{},arqs=INDEX.arquivos.filter(f=>/^sons\/.+\.(wav|ogg|mp3)$/i.test(f)),porNome={};
+  const cfg=await probeJSON('sons/sons.json')||{},arqs=INDEX.arquivos.filter(f=>/^sons\/.+\.(wav|ogg|mp3)$/i.test(f)&&!/__MACOSX|\/\._/.test(f)),porNome={};
+  if(typeof SONS_CFG!=='undefined')for(const[k,v]of Object.entries(cfg))if(k.includes(':'))SONS_CFG[k]=v;
   for(const f of arqs){const b=f.split('/').pop().replace(/\.[^.]+$/,'').toLowerCase();if(!porNome[b])porNome[b]=f}
   const fila=[];
   for(const[k,cands]of Object.entries(SOM_PADRAO)){if(ASSETS.sfx[k])continue;let f=cfg[k]?'sons/'+String(cfg[k]).replace(/^\/+|^sons\//g,''):null;if(f&&!INDEX_SET.has(f)){note('Sons',f,false,`sons.json: "${k}" aponta para um arquivo que não existe`);f=null}
@@ -208,7 +212,10 @@ async function carregarSonsPasta(note){if(!INDEX)return;
   /* vozes próprias das criaturas: sons/inimigos/<pasta>/<evento>.wav */
   for(const f of arqs){const m=f.match(/^sons\/inimigos\/([^/]+)\/([^/]+)\.(wav|ogg|mp3)$/i);if(m&&EVENTOS_INIMIGO.includes(m[2].toLowerCase()))fila.push(['ini:'+m[1]+':'+m[2].toLowerCase(),f,m[1]+' · '+m[2]])}
   for(const[k,f,rot]of fila){const b=await grab(f);if(!b){note('Sons',f,false,'não encontrei o arquivo');continue}
-    try{ASSETS.sfx[k]=await decodeAudio(b);note('Sons',f,true,rot)}catch(e){note('Sons',f,false,'não consegui ler o áudio')}}}
+    try{ASSETS.sfx[k]=await decodeAudio(b);note('Sons',f,true,rot)}catch(e){note('Sons',f,false,'não consegui ler o áudio')}}
+  /* os sons do dono em sons/outro/: os da interface já; os das criaturas quando elas estiverem por perto */
+  if(typeof SONS_DONO!=='undefined'){prepararSons('UI');const quem=Object.keys(SONS_DONO).filter(p=>(SONS_DONO[p]?Object.values(SONS_DONO[p]):[]).some(L=>L&&L.some(n=>arqDoSom(n))));
+    note('Sons','sons/outro/',quem.length?true:null,quem.length?'sons do dono para: '+quem.join(', ')+' (lidos quando estão por perto)':'sem os sons do dono: os Guardiões e moradores usam vozes sintetizadas')}}
 function renderFolderStatus(){const ul=$('folderList');if(!ul)return;ul.innerHTML='';
   for(const g of['Índice','Fontes','Personagem','Inimigos','Chefes','NPCs','HUD','Fundos','Sons','Músicas']){const items=FOLDER.filter(x=>x.grupo===g);if(!items.length)continue;const li=document.createElement('li'),b=document.createElement('b'),sub=document.createElement('ul');b.textContent=g;li.append(b,sub);
     items.sort((a,c)=>a.arquivo.localeCompare(c.arquivo)).forEach(x=>{const s=document.createElement('li');s.className=x.ok?'ok':x.ok===false?'bad':'off';s.textContent=(x.ok?'✓ ':x.ok===false?'✕ ':'· ')+x.arquivo+(x.nota?' — '+x.nota:'');sub.appendChild(s)});ul.appendChild(li)}

@@ -117,7 +117,7 @@ const musicaSegue=()=>SET.follow||MODE==='play';
 function musicRegion(i){if(!musicaSegue()||!MUS.started)return;MUS.manual=false;const k=typeof faixaDesejada==='function'?faixaDesejada(i):faixaDaArea(i);if(k>=0&&k!==MUS.idx){if(typeof musicCross==='function')musicCross(k);else musicSelect(k,MUS.playing)}}
 function setMusicVol(v){SET.vol=v;saveSet();if(AU.music)AU.music.gain.setTargetAtTime(SET.muted?0:v,AU.C.currentTime,.05)}
 function setMuted(m){SET.muted=m;saveSet();if(AU.music)AU.music.gain.setTargetAtTime(m?0:SET.vol,AU.C.currentTime,.05)}
-function audioWake(e){const C=audioInit();if(!C)return;if(C.state==='suspended')C.resume();if(!MUS.started&&SET.autoplay&&!(e&&e.target&&e.target.closest&&e.target.closest('.pbar,.panel'))){MUS.started=true;if(musicaSegue()){const k=typeof faixaDesejada==='function'?faixaDesejada(Math.max(0,lastIdx)):faixaDaArea(Math.max(0,lastIdx));if(k>=0){MUS.idx=k;MUS.pos=0}}musicPlay();toast('Tocando: '+curTrack().title)}}
+function audioWake(e){const C=audioInit();if(!C)return;if(C.state==='suspended')C.resume();/* com a abertura na tela, a música do site espera (a abertura tem a sua) */if(!MUS.started&&SET.autoplay&&!document.documentElement.classList.contains('com-abertura')&&!(e&&e.target&&e.target.closest&&e.target.closest('.pbar,.panel'))){MUS.started=true;if(musicaSegue()){const k=typeof faixaDesejada==='function'?faixaDesejada(Math.max(0,lastIdx)):faixaDaArea(Math.max(0,lastIdx));if(k>=0){MUS.idx=k;MUS.pos=0}}musicPlay();toast('Tocando: '+curTrack().title)}}
 
 /* synthesized sound effects (original) */
 function sfxOut(v,rev){const g=AU.C.createGain();g.gain.value=v;g.connect(AU.sfx);if(rev)g.connect(AU.sfxRev);return g}
