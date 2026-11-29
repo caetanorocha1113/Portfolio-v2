@@ -503,9 +503,9 @@
       "materia": "Técnico em Sistemas",
       "titulo_area": "A Grande Teia",
       "periodo": "3º ano · 2026",
-      "descricao": "O curso técnico em Desenvolvimento de Sistemas, em cinco submatérias.\n\nModelagem de Sistemas, IoT, Banco de Dados, Desenvolvimento de Sistemas e Programação de Aplicativos: do primeiro LED aceso num Arduino até o Grand Prix SENAI, passando por uma empresa fictícia, um sistema para os ônibus de Florianópolis e um gateway de pagamento.",
+      "descricao": "O curso técnico em Desenvolvimento de Sistemas, em sete submatérias.\n\nModelagem de Sistemas, IoT (Internet das Coisas), Banco de Dados, Desenvolvimento de Sistemas, Programação de Aplicativos, Implantação de Sistemas e Testes de Sistemas: do primeiro LED aceso num Arduino até o Grand Prix SENAI, passando por uma empresa fictícia, um sistema para os ônibus de Florianópolis e um gateway de pagamento.",
       "competencias": ["Modelagem e requisitos de sistemas", "Arduino e automação", "Node.js, React e SQLite", "Inovação e pitch"],
-      "submaterias": ["Modelagem de Sistemas", "IoT", "Banco de Dados", "Desenvolvimento de Sistemas", "Programação de Aplicativos"],
+      "submaterias": ["Modelagem de Sistemas", "IoT", "Banco de Dados", "Desenvolvimento de Sistemas", "Programação de Aplicativos", "Implantação de Sistemas", "Testes de Sistemas"],
       "tema": "ninho",
       "atividades": [
         {
