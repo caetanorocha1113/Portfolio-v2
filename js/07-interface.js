@@ -118,7 +118,7 @@ comeco:['Começo',`<h4>O que é este site</h4>
 <p>Um portfólio escolar em forma de mapa. Cada área do mapa é uma matéria, com as atividades, os projetos e os trabalhos dela. Quem visita lê tudo rolando a página; o jogo é uma camada extra.</p>
 <ul><li><b>Conteúdo</b>: vem de <code>conteudo/portfolio.json</code>. Mudar o arquivo muda o site (veja a aba "Conteúdo").</li>
 <li><b>Início</b>: um menu, como a tela de título de um jogo. Cada região é um item; ao passar o mouse, a legenda diz quantas atividades e quais disciplinas há nela (parada, mostra o <code>resumo</code> do perfil). Destaques e Mapa abrem no lugar do menu.</li>
-<li><b>Cenários</b>: um mapa 2D de salas, corredores e poços, como num metroidvania. Cada área é uma região do mapa e escolhe um dos oito temas pintados em código. A primeira metade de cada matéria guarda as atividades do 1º trimestre; a segunda, as do 2º. O minimapa do canto mostra a área atual; o mapa inteiro abre na tecla M.</li>
+<li><b>Cenários</b>: um mapa 2D de salas, corredores e poços, como num metroidvania. Cada área é uma região do mapa e escolhe um dos oito temas pintados em código. O salão e as salas em volta dele guardam as atividades do 1º trimestre; a câmara, as do 2º; e a galeria embaixo dela, as do 3º (numa matéria sem 3º trimestre, a galeria fica com o 2º). O minimapa do canto mostra a área atual; o mapa inteiro abre na tecla M.</li>
 <li><b>Guardiões</b>: no fim de cada matéria, uma arena com um chefe. No modo Jogo é preciso vencê-lo para passar à matéria seguinte, e cada vitória libera poderes. No Passeio nada trava.</li>
 <li><b>Personagem, inimigos, fontes, sons e músicas</b>: vêm da pasta <code>recursos/</code> (veja a aba "Pasta recursos").</li></ul>
 <h4>Dois modos</h4>
@@ -260,7 +260,7 @@ controles:['Controles',`<h4>Passeio</h4>
 <tr><td>Mapa</td><td>M</td><td>LB ou Back</td><td>—</td></tr><tr><td>Poderes</td><td>I (ou Tab, só no Jogo)</td><td>Start</td><td>botão Poderes</td></tr><tr><td>Fechar um painel, voltar no menu</td><td>Esc</td><td>B</td><td>×</td></tr>
 <tr><td>Ir para uma área já aberta</td><td>clique no mapa à direita</td><td>—</td><td>Passeio, rolar, Jogo</td></tr></table></div>
 <p>Com o controle fora do Jogo, o direcional anda pelo menu do início (ou rola a página), A escolhe e Start entra no modo Jogo. Na abertura, A começa e B pula. Os nomes são os do controle de Xbox; no de PlayStation, A = ✕, B = ◯, X = ▢ e Y = △.</p>
-<ul><li>Cada matéria tem uma <b>placa de pedra</b> no salão (o resumo da área) e as atividades viram <b>páginas soltas</b> pelas salas: encoste para pegar. Um estandarte marca a metade do <b>1º trimestre</b> e a do <b>2º</b>.</li>
+<ul><li>Cada matéria tem uma <b>placa de pedra</b> no salão (o resumo da área) e as atividades viram <b>páginas soltas</b> pelas salas: encoste para pegar. Um estandarte marca onde começa cada trimestre (<b>1º</b>, <b>2º</b> e <b>3º</b>) e conta as páginas dele já achadas.</li>
 <li>No fim de cada matéria, depois de uma antessala com banco, fica a <b>arena do Guardião</b>, fechada por portões. A saída só abre quando ele cai; cada vitória libera poderes. Começa-se só com o avanço e a cura.</li>
 <li>Há <b>bancos</b> na vila, antes de cada arena e na Trajetória: sentar enche a vida e marca o lugar onde você desperta se cair.</li>
 <li>Na vila moram o <b>Ancião</b> e a <b>Cartógrafa</b>; pelo caminho há outros moradores e uma <b>larva presa num pote</b> na gruta de cada matéria (dois golpes quebram o pote).</li>

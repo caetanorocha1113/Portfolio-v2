@@ -30,7 +30,7 @@ Tudo o que está entre colchetes, como `[e-mail]` ou `[ano / semestre]`, aparece
 ```
 
 - `disciplina`: a matéria dentro da área (História, Química, Probabilidade…). No Técnico, é a **submatéria** (IoT, Banco de Dados…). Pode ser uma lista quando a atividade vale para duas: `["Desenvolvimento de Sistemas", "Programação de Aplicativos"]`.
-- `trimestre`: `1`, `2` ou `3`. A lista de cada área se separa por trimestre (um título para cada um) e aparece no detalhe. No modo Jogo, as páginas do 1º trimestre ficam na primeira metade da matéria e as do 2º, na segunda. Sem trimestre, aparece a `data` (`"2025-03"` vira "mar. de 2025").
+- `trimestre`: `1`, `2` ou `3`. A lista de cada área se separa por trimestre (um título para cada um) e aparece no detalhe. No modo Jogo, as páginas do 1º trimestre ficam no salão e nas salas em volta dele, as do 2º na câmara e as do 3º na galeria embaixo dela (numa matéria sem 3º trimestre, a galeria fica com o 2º). Sem trimestre, aparece a `data` (`"2025-03"` vira "mar. de 2025").
 - `tipo`: `projeto`, `trabalho`, `prova`, `apresentação` ou `outro`.
 - `destaque`: aparece primeiro na área, com selo, e em **Destaques**, no menu do início.
 - A primeira imagem vira a miniatura da atividade na lista da área (e aparece no detalhe). Sem imagem, a miniatura usa a capa do vídeo do YouTube (se o `embed` for um vídeo) ou o desenho do tipo.

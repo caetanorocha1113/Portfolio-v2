@@ -65,7 +65,7 @@
       const r = rng((semente || 7) * 1000 + i * 77), fim = i === N - 1, chefe = !fim && !!regs[i].chefe, saida = i < N - 1 ? entra[i + 1] : null;
       if (entra[i] === 'v' && i > 1) dir = -dir;
       regs[i].dir = dir;
-      /* o salão guarda o 1º trimestre; a câmara, o 2º */
+      /* o salão guarda o 1º trimestre; a câmara, o 2º; a galeria embaixo dela, o 3º (js/04b-segredos.js) */
       const Hw = fim ? 2900 : Math.round(entre(3200, 4000, r)), Hh = fim ? 1450 : Math.round(entre(1080, 1300, r));
       const Cw = Math.round(entre(850, 1300, r)), Ch = 400;
       const Aw = Math.round(entre(2300, 2900, r)), Ah = Math.round(entre(950, 1150, r));
@@ -110,16 +110,16 @@
         const mw = 1100, mh = 480, mx = Math.round(H.x + H.w * (i % 2 ? .72 : .28)), M = add(novaSala('mirante', i, mx - mw / 2, H.y - mh, mw, mh));
         M.tri = 1; H.buracosTeto.push([mx - 120, mx + 120]); M.buracosChao.push([mx - 120, mx + 120]); H.mirante = mx;
       }
-      /* galeria sob a câmara (2º trimestre), com a passagem e a sala secreta seguindo por baixo da antessala e da arena
+      /* galeria sob a câmara (3º trimestre; numa matéria sem ele, fica com o 2º), com a passagem e a sala secreta seguindo por baixo da antessala e da arena
          (numa região que sai por um buraco na própria câmara, a ala vai para trás, para não cruzar o poço seguinte) */
       {
         const frente = chefe || saida !== 'v', ld = frente ? dir : -dir;
         const gw = Math.round(entre(1800, 2200, r)), gh = Math.round(entre(760, 900, r)), gx = frente ? (dir > 0 ? A.x + A.w * .28 : A.x + A.w * .72 - gw) : (dir > 0 ? A.x + A.w * .55 - gw : A.x + A.w * .45), hx = ld > 0 ? gx + 260 : gx + gw - 260;
-        const G = add(novaSala('galeria', i, gx, base, gw, gh)); G.tri = 2; G.dir = ld;
+        const G = add(novaSala('galeria', i, gx, base, gw, gh)); G.tri = 3; G.dir = ld;
         A.buracosChao.push([hx - 130, hx + 130]); G.buracosTeto.push([hx - 130, hx + 130]);
         let c2 = ld > 0 ? G.x + G.w : G.x, ant = G;
         for (const [t, w, h] of (frente ? [['passagem', Math.round(entre(700, 900, r)), 450]] : []).concat([['segredo', Math.round(entre(1000, 1200, r)), Math.round(entre(560, 660, r))]])) {
-          const x = ld > 0 ? c2 : c2 - w, s2 = add(novaSala(t, i, x, base + gh - h, w, h)); s2.tri = 2;
+          const x = ld > 0 ? c2 : c2 - w, s2 = add(novaSala(t, i, x, base + gh - h, w, h)); s2.tri = 3;
           c2 = ld > 0 ? x + w : x; liga(ant, s2, ld);
           if (t === 'segredo') { s2.secreta = true; segredos.push({ chave: regs[i].id || 'r' + i, sala: s2.id, viz: ant.id, x: ld > 0 ? x : x + w }); }
           ant = s2;

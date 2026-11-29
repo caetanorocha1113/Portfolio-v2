@@ -56,16 +56,20 @@ function montarCoisas(){COISAS.length=0;const areas=(window.CONTEUDO&&CONTEUDO.a
     const salas=g.salas.map(k=>WORLD.salas[k]).filter(s=>!s.secreta),H=WORLD.salas[g.principal],dir=g.dir||1;
     const px=chaoLivre(H,H.x+H.w/2-dir*H.w*.3);
     COISAS.push({tipo:'placa',reg:i,area:j,x:px,y:MUNDO.chaoEm(H,px),raio:130,tema:H.tema});
-    /* cada metade da terra guarda as páginas de um trimestre: o salão (e a gruta) o 1º; a câmara e a ala, o 2º */
-    const C=salas.find(s=>s.tipo==='camara')||H,r=rng(4242+i*31),usados=[],cands={};
-    for(const t of[1,2])cands[t]=lugaresPagina(salas.filter(s=>(s.tri||1)===t)).filter(c=>Math.hypot(c.x-px,c.y-H.y-H.h)>360);
-    const tris=[...new Set(a.atividades.map(t=>+t.trimestre===2?2:1))];
-    if(a.atividades.some(t=>+t.trimestre))for(const t of tris){const S=t===2?C:H,x=chaoLivre(S,S.x+(dir>0?170:S.w-170));COISAS.push({tipo:'marco',reg:i,area:j,tri:t,x,y:MUNDO.chaoEm(S,x),raio:0,tema:S.tema})}
-    a.atividades.forEach((atv,k)=>{const tri=+atv.trimestre===2?2:1,L=cands[tri].length?cands[tri]:cands[1];let c=null;
+    /* cada parte da terra guarda as páginas de um trimestre: o salão (com o corredor, a gruta e o mirante) o 1º; a câmara o 2º;
+       a galeria embaixo dela (e a passagem) o 3º. Numa matéria sem 3º trimestre, a galeria fica com o 2º */
+    const C=salas.find(s=>s.tipo==='camara')||H,G=salas.find(s=>s.tipo==='galeria')||C,r=rng(4242+i*31),usados=[],cands={};
+    const triJ=t=>{const n=+t.trimestre;return n>=3?3:n===2?2:1},tem3=a.atividades.some(t=>triJ(t)===3),triSala=s=>{const t=s.tri||1;return t===3&&!tem3?2:t};
+    const salaDoTri=t=>t===3?G:t===2?C:H;
+    for(const t of[1,2,3])cands[t]=lugaresPagina(salas.filter(s=>triSala(s)===t)).filter(c=>Math.hypot(c.x-px,c.y-H.y-H.h)>360);
+    const tris=[...new Set(a.atividades.map(triJ))];
+    /* o estandarte de cada trimestre: na entrada do salão e da câmara; na galeria, um pouco depois de onde se cai do buraco */
+    if(a.atividades.some(t=>+t.trimestre))for(const t of tris){const S=salaDoTri(t),x=chaoLivre(S,t===3?(S.dir>0?S.x+470:S.x+S.w-470):S.x+(dir>0?170:S.w-170));COISAS.push({tipo:'marco',reg:i,area:j,tri:t,x,y:MUNDO.chaoEm(S,x),raio:0,tema:S.tema})}
+    a.atividades.forEach((atv,k)=>{const tri=triJ(atv),L=cands[tri].length?cands[tri]:cands[1];let c=null;
       for(let tent=0;tent<30&&L.length;tent++){const q=L.splice(Math.floor(r()*L.length),1)[0];if(usados.every(u=>Math.hypot(u.x-q.x,u.y-q.y)>300)){c=q;break}}
-      if(!c){const S=tri===2?C:H,x=chaoLivre(S,S.x+S.w*(.35+.12*((k*3)%5)));c={x,y:MUNDO.chaoEm(S,x)-70}}
+      if(!c){const S=salaDoTri(tri),x=chaoLivre(S,S.x+S.w*(.35+.12*((k*3)%5)));c={x,y:MUNDO.chaoEm(S,x)-70}}
       usados.push(c);const id=a.id+'/'+atv.id;
-      COISAS.push({tipo:'pagina',reg:i,area:j,areaId:a.id,atv:atv.id,titulo:atv.titulo||'Atividade',n:k,tri:+atv.trimestre||0,x:c.x,y:c.y,raio:62,achada:ACH.paginas.includes(id),voo:-1})})});
+      COISAS.push({tipo:'pagina',reg:i,area:j,areaId:a.id,atv:atv.id,titulo:atv.titulo||'Atividade',n:k,tri:+atv.trimestre||0,tj:tri,x:c.x,y:c.y,raio:62,achada:ACH.paginas.includes(id),voo:-1})})});
   /* a trajetória (se existir) também tem a sua placa */
   const iT=WORLD.regioes.findIndex(g=>g.id==='trajetoria');if(iT>0&&CONTEUDO.painelTrajetoria){const g=WORLD.regioes[iT],H=WORLD.salas[g.principal],dir=g.dir||1,px=chaoLivre(H,H.x+H.w/2-dir*H.w*.3);COISAS.push({tipo:'placa',reg:iT,trajetoria:true,x:px,y:MUNDO.chaoEm(H,px),raio:130,tema:H.tema})}
   for(const g of SEGREDOS){const S=WORLD.salas[g.sala],x=chaoLivre(S,S.x+S.w/2);COISAS.push({tipo:'reliquia',chave:g.chave,reg:S.regiao,x,y:MUNDO.chaoEm(S,x),raio:120,seg:g,tema:S.tema})}}
@@ -107,7 +111,7 @@ function desenharReliquia(c,o,perto){const T=ROCHA_TEMA[temaDe(o.tema)],x=o.x,y=
 const T_rel=()=>T;
 /* marco do trimestre: um estandarte de pano preso num poste, com o trimestre e quantas páginas dele já foram achadas */
 function desenharMarco(c,o){const Tm=ROCHA_TEMA[temaDe(o.tema)],x=o.x,y=o.y,lc=lcOf(o.reg),sw=Math.sin(T*1.3+o.tri)*3;
-  const pg=COISAS.filter(p=>p.tipo==='pagina'&&p.area===o.area&&(p.tri||1)===o.tri),ach=pg.filter(p=>p.achada).length;
+  const pg=COISAS.filter(p=>p.tipo==='pagina'&&p.area===o.area&&(p.tj||1)===o.tri),ach=pg.filter(p=>p.achada).length;
   c.save();c.lineJoin='round';c.lineCap='round';
   c.strokeStyle=Tm.tinta;c.lineWidth=5;c.beginPath();c.moveTo(x,y+2);c.lineTo(x+1,y-210);c.stroke();c.strokeStyle=mix(Tm.pedra.base,Tm.pedra.light,.25);c.lineWidth=2.6;c.stroke();
   c.strokeStyle=Tm.tinta;c.lineWidth=4;c.beginPath();c.moveTo(x-58,y-196);c.quadraticCurveTo(x,y-206,x+58,y-196);c.stroke();

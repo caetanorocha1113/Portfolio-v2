@@ -635,6 +635,22 @@
             "H6 – Aplicar linguagem de programação por meio de APIs, bibliotecas e frameworks na construção de rotinas de software."
           ],
           "tags": ["Node.js", "React", "SQLite", "em equipe"]
+        },
+        {
+          "id": "hackathon-tech-sc",
+          "titulo": "Hackathon Tech SC",
+          "disciplina": ["Desenvolvimento de Sistemas", "Implantação de Sistemas", "Testes de Sistemas"],
+          "trimestre": 3,
+          "tipo": "projeto",
+          "resumo": "Nossa resposta ao desafio do Tech SC, da NSC TV: desafios reais de empresas patrocinadoras para os jovens resolverem. Vencedor da nossa unidade.",
+          "descricao": "Durante os dias 05/11 e 06/11 a Escola SESI de Florianópolis participou de um Hackathon, enquanto acontecia o Mundo SENAI. Esse Hackathon envolvia um programa da NSC TV: o Tech SC, que acontece todos os sábados às 08:30 da manhã.\n\nCada unidade da Escola SESI recebeu um desafio, e o nosso era “Como conectar os interesses dos jovens às marcas e empresas que poderiam patrocinar conteúdos de tecnologia e inovação na televisão?”. Com isso, toda manhã assistíamos lives de mentoria, em que os responsáveis explicavam quais seriam as entregas do dia, horário e tiravam dúvidas, logo após isso os professores se disponibilizavam para nos auxiliar.\n\nEntão começamos o desenvolvimento do nosso projeto, a ideia era fazer uma espécie de Hackathon, em que as empresas patrocinadoras iriam propor desafios reais para que os jovens pudessem solucionar. A ideia era que os jovens se sentissem atraídos por esses desafios, uma vez que eles poderiam passar na NSC, ganhariam certificados e experiências para entrar no mercado de trabalho. Por sua vez, as empresas estariam interessadas em patrocinar pois teriam seus problemas solucionados (e o patrocínio tem três níveis a serem escolhidos), além disso as próprias empresas com seus desafios, assim como o programa, seriam divulgados em intervalos comerciais e vídeos curtos na internet.\n\nFoi um projeto muito interessante de construir, pois tínhamos que pensar em como conectar os jovens e os patrocinadores de uma forma que beneficiasse a todos. Foi um tanto desafiador também, mas foi algo que agregou muito na nossa experiência profissional, e obtivemos um ótimo resultado: fomos classificados para o Top 5 melhores da escola, e depois o nosso projeto foi o vencedor da nossa unidade! Essa foi uma grande conquista e ficamos muito felizes.",
+          "imagens": [],
+          "links": [
+            { "rotulo": "Ver o site do projeto", "url": "https://tech-sc.vercel.app" },
+            { "rotulo": "Repositório no GitHub", "url": "https://github.com/caetanorocha1113/tech" },
+            { "rotulo": "Arquivo no Google Drive", "url": "https://drive.google.com/file/d/1oa8Sx5KveVGAU-KGoKnJ9WbH4h1bCEU3/view?usp=sharing" }
+          ],
+          "tags": ["Hackathon", "Mundo SENAI", "Tech SC (NSC TV)", "Top 5 da escola", "Vencedor da unidade", "em equipe"]
         }
       ],
       "jogo": {
@@ -667,7 +683,7 @@
         "ano": "3º ano",
         "periodo": "2026",
         "titulo": "Projetos de verdade",
-        "texto": "O Grand Prix SENAI 2026 com a equipe Café, Caos e Confusão, o Modelo ONU da UFSC, o curso de Programação em Python do SENAI, os projetos de IoT com Arduino e o gateway de pagamento do desafio BP Promotora.\n\nA conclusão do curso está prevista para dezembro de 2026."
+        "texto": "O Grand Prix SENAI 2026 com a equipe Café, Caos e Confusão, o Hackathon Tech SC (projeto vencedor da nossa unidade), o Modelo ONU da UFSC, o curso de Programação em Python do SENAI, os projetos de IoT com Arduino e o gateway de pagamento do desafio BP Promotora.\n\nA conclusão do curso está prevista para dezembro de 2026."
       }
     ],
     "conquistas": [
@@ -691,6 +707,13 @@
         "data": "2026",
         "descricao": "Solução para o desafio da Vale, com a equipe Café, Caos e Confusão.",
         "link": "#tecnico/grand-prix-senai-2026"
+      },
+      {
+        "titulo": "Hackathon Tech SC: vencedor da unidade",
+        "tipo": "premio",
+        "data": "2026-11",
+        "descricao": "Hackathon do programa Tech SC, da NSC TV, no Mundo SENAI: Top 5 da escola e projeto vencedor da unidade.",
+        "link": "#tecnico/hackathon-tech-sc"
       },
       {
         "titulo": "SIEM: Modelo ONU (UFSC)",
