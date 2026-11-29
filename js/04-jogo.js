@@ -70,6 +70,8 @@ function animLen(spr,k){const A=spr.anims[k];return A?A.frames.length/A.fps:0}
 function drawSprite(c,spr,anim,t,x,y,face,hRef,flash,center){const A=center?spr.anims[anim]:pickAnim(spr,anim);if(!A||!A.frames.length)return null;
   const n=A.frames.length,once=A.loop===false||(A.loop==null&&ANIM_ONCE[anim]),i=once?Math.min(n-1,Math.floor(t*A.fps)):Math.floor(t*A.fps)%n,f=A.frames[i],cfg=spr.cfg||{},s=hRef*(+cfg.scale||1)/spr.refH,img=f.img||spr.img;
   const px=center&&!f.pivot?(f.cx??.5):f.px,py=center&&!f.pivot?(f.cy??.5):f.py,ox=f.ox-px*f.w,oy=f.oy-py*f.h;
+  /* o último quadro desenhado (as criaturas usam o miolo dele como caixa, js/04-jogo.js customBox) */
+  drawSprite.ultimo={f,px,py,s,sx:face*((A.flip??cfg.flip)?-1:1)*s,x,y};
   c.save();c.imageSmoothingEnabled=!cfg.pixel;c.translate(x,y);c.scale(face*((A.flip??cfg.flip)?-1:1)*s,s);if(flash>0)c.filter=`brightness(${1+flash*2.5})`;
   c.drawImage(img,f.sx,f.sy,f.sw,f.sh,ox,oy,f.tw,f.th);
   c.restore();return[x+face*f.w*s*.3,y-f.h*s*.45]}
@@ -130,7 +132,13 @@ function guiar(e,tx,ty,dt,vmax,acc){const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy
 /* o comportamento de cada criatura está em js/04c-inimigos.js */
 function noCampo(e,m){return Math.abs(e.x-CAM.x)<VW*m&&Math.abs(e.y-CAM.y)<VH*m}
 /* a caixa do corpo: 80% do quadro de "andar", ou a "caixa" do inimigos.json (frações do quadro: largura, altura e o desvio x, para a frente, e y, para baixo) */
-function customBox(e){const f=e.spr.anims[roleOf(e,'andar')].frames[0],s=enemyPx(e),W=(f.ow||f.w)*s,oh=(f.oh||f.h)*s,c=e.cfg&&e.cfg.caixa;
+/* caixa de uma criatura com desenho: o miolo do quadro que está na tela (a parte cheia do corpo, sem rastros nem lâminas finas);
+   sem ele (fora da tela, quadro sem miolo ou "caixa" no inimigos.json), a caixa fixa pelo primeiro quadro de andar */
+function customBox(e){const q=e.quadro,c0=e.cfg&&e.cfg.caixa;
+  if(q&&q.f&&q.f.nucleo&&!c0&&!e.cabecaBaixo&&T-e.quadroT<.25){const f=q.f,[l,t,r,b]=f.nucleo,x0=q.x+q.sx*(l-q.px)*f.w,x1=q.x+q.sx*(r-q.px)*f.w,y0=q.y+q.s*(t-q.py)*f.h,y1=q.y+q.s*(b-q.py)*f.h;
+    return{x:(x0+x1)/2,y:(y0+y1)/2,hw:Math.max(8,Math.abs(x1-x0)/2),hh:Math.max(8,Math.abs(y1-y0)/2)}}
+  return caixaFixa(e)}
+function caixaFixa(e){const f=e.spr.anims[roleOf(e,'andar')].frames[0],s=enemyPx(e),W=(f.ow||f.w)*s,oh=(f.oh||f.h)*s,c=e.cfg&&e.cfg.caixa;
   const hw=c?W*(+c.largura||.8)/2:W*.4,hh=c?oh*(+c.altura||.84)/2:oh*.42,dx=c?(+c.x||0)*W*(e.face||1):0,dy=c?(+c.y||0)*oh:0;
   return{x:e.x+dx,y:(e.cabecaBaixo?e.y+oh*.5:e.air?e.y:e.y-oh*.5)+dy,hw,hh}}
 function enemyBox(e){if(e.k==='custom')return customBox(e);const ws=SC*.82,[hw,hh,cy]=HB[e.k],c=e.k==='hopper'?20*ws:cy*ws;return{x:e.x,y:e.y-c,hw:hw*ws,hh:hh*ws}}
@@ -183,7 +191,7 @@ function updateAuto(dt){const s=SC;alvoPasseio=distanciaDaRolagem();const ti=noD
 /* ---------- Jogo: full platformer on the map ---------- */
 const PL={luz:0,landT:0,x:0,y:0,vx:0,vy:0,on:null,face:1,coy:0,jumps:0,dash:0,dashCD:0,atk:0,atkCD:0,atkDir:0,inv:0,hp:5,max:5,frags:0,cp:null,ok:null,dead:0,abyss:0,sq:1,ph:0,flut:0,F:0,stepT:0,trailT:0,spellT:0,spellKind:'',healT:0,sdashCharge:0,sdash:0,wall:0,wallJumpT:0};
 const inp={left:0,right:0,up:0,down:0,jump:0,corrida:0};let jumpQ=0,atkQ=0,dashQ=0,poderQ=0,acenderQ=0,corridaQ=0;
-function spawnEm(x,y){PL.x=x;PL.y=y;PL.vx=PL.vy=0;PL.on={t:'g'};PL.cp={x,y};PL.ok={x,y};PL.dash=0;PL.abyss=0;PL.sentado=false;PL.levantando=0}
+function spawnEm(x,y){PL.mergulho=null;PL.x=x;PL.y=y;PL.vx=PL.vy=0;PL.on={t:'g'};PL.cp={x,y};PL.ok={x,y};PL.dash=0;PL.abyss=0;PL.sentado=false;PL.levantando=0}
 function spawnAt(i){const n=spawnPoint(i);spawnEm(n.x,n.y)}
 function teleportTo(i){if(typeof regiaoLiberada==='function'&&!regiaoLiberada(i)){avisoSelado(limiteLiberado());return}
   if(typeof veuDeTinta==='function')veuDeTinta(()=>{spawnAt(i);PL.inv=1;moverCamera(PL.x,PL.y,0,0,true)});else{spawnAt(i);PL.inv=1;moverCamera(PL.x,PL.y,0,0,true)}}
@@ -202,7 +210,7 @@ function hurtPlayer(src){if(PL.inv>0||PL.dead>0||PL.dash>0)return;if(typeof CRIA
     for(let k=0;k<3;k++)setTimeout(()=>burst(PL.x,PL.y-40,'#f4ecd9',16,220+k*120),120+k*160)}}
 function dropFrags(x,y,n){for(let k=0;k<n;k++)frags.push({x,y,vx:(Math.random()-.5)*300,vy:-(250+Math.random()*350),t:0})}
 function playerAttack(){const f=PL.face,d=PL.atkDir;let box;
-  if(d<0)box={x:PL.x,y:PL.y-88,hw:36,hh:44};else if(d>0)box={x:PL.x,y:PL.y+28,hw:32,hh:40};else box={x:PL.x+f*40,y:PL.y-32,hw:36,hh:32};
+  if(d<0)box={x:PL.x,y:PL.y-88,hw:40,hh:46};else if(d>0)box={x:PL.x,y:PL.y+28,hw:44,hh:42};else box={x:PL.x+f*44,y:PL.y-32,hw:40,hh:32};
   heroAnimName='';if(!spawnFx(d<0?'efeito_golpe_cima':d>0?'efeito_golpe_baixo':'efeito_golpe',PL.x+(d===0?f*40:0),PL.y-32+(d<0?-50:d>0?44:0),f,d<0?-Math.PI/2*f:d>0?Math.PI/2*f:0)&&!customHero())slashes.push({x:PL.x,y:PL.y,f,d,t:0});
   let hit=golpearInimigos(box,d,f);
   if(typeof golpearChefes==='function'&&golpearChefes(box,d,f))hit=true;
@@ -218,7 +226,10 @@ function updatePlay(dt){const k=K;
   if(PL.sentado){PL.vx=PL.vy=0;const quer=((inp.right?1:0)-(inp.left?1:0))!==0||jumpQ>0||atkQ>0||dashQ>0;if(quer){PL.sentado=false;PL.levantando=.42;PL.inv=Math.max(PL.inv,.6);jumpQ=atkQ=dashQ=0;heroAnimName=''}else{moverCamera(PL.x,PL.y,0,dt,false);return}}
   if(PL.levantando>0){PL.levantando-=dt;PL.vx=0;moverCamera(PL.x,PL.y,0,dt,false);return}
   if(PL.abyss>0){PL.abyss-=dt;PL.y+=50*dt;if(PL.abyss<=0){spawnEm(PL.cp.x,PL.cp.y);PL.inv=1;moverCamera(PL.x,PL.y,0,0,true);if(typeof veuAbrir==='function')veuAbrir()}return}
-  const dir=(inp.right?1:0)-(inp.left?1:0);
+  /* magia para baixo em andamento: nada de pulo, avanço ou golpe até o impacto acabar (js/08b-poderes.js) */
+  const mergulhando=typeof passoMergulho==='function'&&passoMergulho(dt);if(mergulhando){jumpQ=atkQ=dashQ=poderQ=corridaQ=0}
+  const dir=mergulhando?0:(inp.right?1:0)-(inp.left?1:0);
+  if(!mergulhando){
   if(dashQ>0&&!temPoder('avanco')){dashQ=0;poderBloqueado('avanco')}
   if(dashQ>0&&PL.dashCD<=0){PL.dash=.17;PL.dashCD=.55;dashQ=0;if(dir)PL.face=dir;sfx(temPoder('nevoa')&&ASSETS.sfx.nevoa?'nevoa':'avanco');spawnFx(temPoder('nevoa')?'efeito_passo_nevoa':'efeito_avanco',PL.x,PL.y-30,PL.face)}
   /* super avanço (corrida): segurar L carrega; soltar dispara em linha reta até bater numa parede (ou pular/golpear) */
@@ -233,10 +244,11 @@ function updatePlay(dt){const k=K;
     else if(PL.agarra>0&&temPoder('garras')&&PL.dash<=0){/* salto na parede: empurra para longe dela */PL.vy=-900*k;PL.vx=-PL.paredeLado*560*k;PL.face=-PL.paredeLado;PL.wallJumpT=.17;PL.agarra=0;PL.jumps=0;jumpQ=0;PL.sq=1.2;heroAnimName='';sfx('salto_parede');burst(PL.x+PL.paredeLado*14,PL.y-40,'#cfc6b4',6,90)}
     else if(PL.jumps<1&&PL.dash<=0&&temPoder('salto_duplo')){PL.vy=-840*k;PL.jumps=1;jumpQ=0;PL.flut=1;heroAnimName='';spawnFx('efeito_salto_duplo',PL.x,PL.y-30,PL.face);PL.sq=1.15;sfx('salto_duplo');if(!customHero())burst(PL.x,PL.y-24,'#d9cfe6',12,160)}}
   if(jumpQ>.11&&!PL.on&&PL.coy<=0&&PL.jumps<1&&!temPoder('salto_duplo')){jumpQ=0;poderBloqueado('salto_duplo')}
-  if(poderQ>0){poderQ=0;usarPoder(inp.down&&!PL.on?'queda':inp.up?'clarao':'faisca')}
+  if(poderQ>0){poderQ=0;usarPoder(inp.down?'queda':inp.up?'clarao':'faisca')}
   if(acenderQ>0){acenderQ=0;usarPoder('reacender')}
   if(corridaQ>0){corridaQ=0;usarPoder('corrida')}
   if(atkQ>0&&PL.atkCD<=0){atkQ=0;PL.atk=.22;PL.atkCD=.32;PL.atkDir=inp.up?-1:(inp.down&&!PL.on?1:0);sfx('golpe');playerAttack()}
+  }
   /* horizontal: walls stop the body; small steps of the floor are climbed */
   let nx=PL.x+PL.vx*dt;PL.wall=0;
   if(nx!==PL.x&&!corpoLivre(nx,PL.y)){let ok=false;if(PL.on)for(const up of[6,12,18,24])if(corpoLivre(nx,PL.y-up)){PL.y-=up;ok=true;break}if(!ok){PL.wall=Math.sign(PL.vx);nx=PL.x;PL.vx=0;if(PL.dash>0)PL.dash=0;if(PL.sdash>0){PL.sdash=0;shake.t=.25;shake.a=7;sfx('queda_impacto',.6);burst(PL.x+PL.wall*16,PL.y-40,'#e8e0cf',14,240)}}}
@@ -244,7 +256,7 @@ function updatePlay(dt){const k=K;
   PL.agarra=Math.max(0,(PL.agarra||0)-dt);if(!PL.on&&PL.wall!==0){PL.agarra=.12;PL.paredeLado=PL.wall}if(PL.on)PL.agarra=0;
   PL.x=nx;const py=PL.y;let ny=PL.y+PL.vy*dt;
   if(PL.on){const s=surfaceAt(PL.on,PL.x,PL.y);if(s!=null&&Math.abs(s-PL.y)<28&&PL.vy>=0){ny=s;PL.vy=0}else{PL.on=null;PL.coy=.1}}
-  if(!PL.on&&PL.vy>=0){const hit=findLanding(PL.x,py,ny);if(hit){ny=hit.y;const hard=PL.vy>700;PL.on=hit.on;PL.vy=0;PL.jumps=0;PL.sq=hard?.68:.82;PL.landT=hard?.2:.12;if(PL.quedaSom){PL.quedaSom=false;sfx('queda_impacto');shake.t=.3;shake.a=8;burst(PL.x,ny,'#e8e0ff',22,320);if(typeof magiaEm==='function')magiaEm(b=>Math.abs(b.x-PL.x)<200&&Math.abs(b.y-(PL.y-40))<140)}else sfx(hard&&ASSETS.sfx.pouso_forte?'pouso_forte':'pouso',hard?1:.6);burst(PL.x,ny,'#cfc6b4',hard?10:5,hard?110:60);if(hit.on.t==='g')PL.cp={x:PL.x,y:ny}}}
+  if(!PL.on&&PL.vy>=0){const hit=findLanding(PL.x,py,ny);if(hit){ny=hit.y;const hard=PL.vy>700;PL.on=hit.on;PL.vy=0;PL.jumps=0;PL.sq=hard?.68:.82;PL.landT=hard?.2:.12;if(PL.mergulho&&PL.mergulho.fase==='queda')impactoMergulho(ny);else sfx(hard&&ASSETS.sfx.pouso_forte?'pouso_forte':'pouso',hard?1:.6);burst(PL.x,ny,'#cfc6b4',hard?10:5,hard?110:60);if(hit.on.t==='g')PL.cp={x:PL.x,y:ny}}}
   /* ceiling: the head bumps */
   if(PL.vy<0&&!(WORLD.dentro(PL.x-MEIA+3,ny-ALT)&&WORLD.dentro(PL.x+MEIA-3,ny-ALT)&&WORLD.dentro(PL.x,ny-ALT))){ny=py;PL.vy=0}
   /* o corpo inteiro tem de caber: se uma quina entrou nele (subindo ou caindo), sai pelo lado livre mais perto.
@@ -252,7 +264,7 @@ function updatePlay(dt){const k=K;
   if(!PL.on&&!corpoLivre(PL.x,ny)){const s=soltarCorpo(PL.x,ny);
     if(s){if(s.y<ny-.5&&PL.vy>=0&&!WORLD.dentro(s.x,s.y+3)){PL.on={t:'g'};PL.vy=0;PL.jumps=0}else if(s.y<ny-.5&&PL.vy<0)PL.vy=0;PL.x=s.x;ny=s.y}
     else if(corpoLivre(PL.x,py)){ny=py;PL.vy=Math.max(0,PL.vy)}}
-  PL.y=ny;
+  PL.y=ny;if(PL.on&&PL.mergulho&&PL.mergulho.fase==='queda')impactoMergulho(PL.y);
   if(WORLD.dentro(PL.x,PL.y-40))PL.ok={x:PL.x,y:PL.y};else if(PL.y<WORLD.limites.y1){const s=soltarCorpo(PL.x,PL.y);if(s){PL.x=s.x;PL.y=s.y}else if(PL.ok){PL.x=PL.ok.x;PL.y=PL.ok.y;PL.vx=0;PL.vy=Math.max(0,PL.vy)}}
   if(PL.on&&Math.abs(PL.vx)>40){PL.ph+=Math.abs(PL.vx)*dt*.12/SC*1.5;PL.stepT-=dt;if(PL.stepT<=0){PL.stepT=.26;if(!passoEmLaco())sfx('passo')}}
   if(PL.y>WORLD.limites.y1+120){PL.abyss=2.2;sfx('morte',.6);toast('O viajante tocou a luz do fundo. A jornada recomeça na borda.')}
@@ -273,13 +285,13 @@ const SOMBRA=(()=>{const c=document.createElement('canvas');c.width=128;c.height
 function sombra(x,y,w){const h=w*.3;fc.drawImage(SOMBRA,x-w/2,y-h/2,w,h)}
 /* actors are drawn on two side canvases: 'ac' for the creatures drawn in code (they get the ink outline),
    'ac2' for the owner's sprites (they get the ambient colour of the room); only the area they cover is composited */
-const acv=document.createElement('canvas'),ac=acv.getContext('2d'),scv=document.createElement('canvas'),sc=scv.getContext('2d'),acv2=document.createElement('canvas'),ac2=acv2.getContext('2d');
+const acv=document.createElement('canvas'),ac=acv.getContext('2d'),scv=document.createElement('canvas'),sc=scv.getContext('2d'),acv2=document.createElement('canvas'),ac2=acv2.getContext('2d');afinarTraco(ac);afinarTraco(ac2);
 const novaCaixa=()=>({x0:1e9,y0:1e9,x1:-1e9,y1:-1e9});
 function somaCaixa(b,x,y,hw,hh){if(x-hw<b.x0)b.x0=x-hw;if(y-hh<b.y0)b.y0=y-hh;if(x+hw>b.x1)b.x1=x+hw;if(y+hh>b.y1)b.y1=y+hh}
 function caixaTela(b,Z,TX,TY,W,H,m){if(b.x1<b.x0)return null;const x0=clamp(Math.floor(b.x0*Z+TX)-m,0,W),y0=clamp(Math.floor(b.y0*Z+TY)-m,0,H),x1=clamp(Math.ceil(b.x1*Z+TX)+m,0,W),y1=clamp(Math.ceil(b.y1*Z+TY)+m,0,H);return x1>x0&&y1>y0?{x:x0,y:y0,w:x1-x0,h:y1-y0}:null}
 let caixaTintaAntes=null,caixaSprAntes=null;
 function inkComposite(q){if(!q)return;sc.setTransform(1,0,0,1,0,0);sc.globalCompositeOperation='source-over';sc.clearRect(q.x,q.y,q.w,q.h);sc.drawImage(acv,q.x,q.y,q.w,q.h,q.x,q.y,q.w,q.h);sc.globalCompositeOperation='source-in';sc.fillStyle='#09060c';sc.fillRect(q.x,q.y,q.w,q.h);sc.globalCompositeOperation='source-over';
-  fc.save();fc.setTransform(1,0,0,1,0,0);fc.globalAlpha=1;fc.globalCompositeOperation='source-over';const b=Math.floor(T*8),o=1.7*FD;for(let k=0;k<8;k++){const a=k/8*TAU+b*.7,oo=o*(.85+((b*13+k*7)%5)*.09);fc.drawImage(scv,q.x,q.y,q.w,q.h,q.x+Math.cos(a)*oo,q.y+Math.sin(a)*oo,q.w,q.h)}fc.drawImage(acv,q.x,q.y,q.w,q.h,q.x,q.y,q.w,q.h);fc.restore()}
+  fc.save();fc.setTransform(1,0,0,1,0,0);fc.globalAlpha=1;fc.globalCompositeOperation='source-over';const b=Math.floor(T*4),o=1.05*FD;for(let k=0;k<8;k++){const a=k/8*TAU+b*.35,oo=o*(.9+((b*13+k*7)%5)*.04);fc.drawImage(scv,q.x,q.y,q.w,q.h,q.x+Math.cos(a)*oo,q.y+Math.sin(a)*oo,q.w,q.h)}fc.drawImage(acv,q.x,q.y,q.w,q.h,q.x,q.y,q.w,q.h);fc.restore()}
 let heroAnimName='',heroAnimT0=0,HERO_PRONTO=false;
 function heroAnim(){
   if(MODE==='play'){
@@ -338,7 +350,7 @@ function drawWorld(dt,ox,oy){const lc=lcOf(lastIdx),ws=SC*.82,Z=ZOOM*FD,TX=FW*FD
   /* the character */
   const an=heroAnim();if(an!==heroAnimName){heroAnimName=an;heroAnimT0=T}let glowOn=false;
   if(mostra){const spr=ASSETS.player;
-    if(spr&&spr.anims){glowOn=!!spr.cfg.glow;const alvo=spr.cfg.ink===false?ac2:ac;drawSprite(alvo,spr,an,T-heroAnimT0,H.x,H.y,H.face,84*K,0);somaCaixa(alvo===ac?bT:bS,H.x,H.y-50,110,120)}
+    if(spr&&spr.anims){glowOn=!!spr.cfg.glow;const alvo=spr.cfg.ink===false?ac2:ac;drawSprite(alvo,spr,an,typeof tempoAnimHeroi==='function'?tempoAnimHeroi(an,T-heroAnimT0):T-heroAnimT0,H.x,H.y,H.face,84*K,0);somaCaixa(alvo===ac?bT:bS,H.x,H.y-50,110,120)}
     else{drawLume(ac,H.x,H.y,SC,H.face,H.ph,H.mv,H.F,H.atk,T,lc,H.sq,H.flut);somaCaixa(bT,H.x,H.y-50,110,120)}}
   /* projectiles drawn along their flight (a javelin flies point first) */
   desenharTirosSprite(bS);
@@ -351,6 +363,7 @@ function drawWorld(dt,ox,oy){const lc=lcOf(lastIdx),ws=SC*.82,Z=ZOOM*FD,TX=FW*FD
   fc.save();fc.setTransform(Z,0,0,Z,TX,TY);
   desenharEfeitosInimigos();
   if(typeof desenharTirosChefe==='function')desenharTirosChefe();
+  if(typeof desenharMagias==='function')desenharMagias();
   if(typeof VER_CAIXAS!=='undefined'&&VER_CAIXAS&&typeof desenharCaixas==='function')desenharCaixas();
   if(mostra&&glowOn){const dark=TEMA[clamp(lastIdx,0,TEMA.length-1)]===6?1:0;dotAt(lc,H.x,H.y-46,(150+dark*120)*K,.09+dark*.1)}
   for(let k=sfxSprites.length-1;k>=0;k--){const e=sfxSprites[k];e.t+=dt;if(!ASSETS.player||e.t>e.len+.02){sfxSprites.splice(k,1);continue}fc.save();fc.translate(e.x,e.y);fc.rotate(e.rot);drawSprite(fc,ASSETS.player,e.a,e.t,0,0,e.face,84*K,0,true);fc.restore()}
@@ -374,7 +387,7 @@ function game(dt){if(!ROUTE.length)return 0;
   if(MODE==='play')updatePlay(gdt);else updateAuto(gdt);
   if(typeof atualizarCoisas==='function')atualizarCoisas(gdt);
   if(typeof atualizarVivos==='function')atualizarVivos(gdt);
-  updateEnemies(gdt);updateShots(gdt);
+  updateEnemies(gdt);updateShots(gdt);if(typeof atualizarMagias==='function')atualizarMagias(gdt);
   if(typeof atualizarChefes==='function')atualizarChefes(gdt);
   if(typeof atualizarMoradores==='function')atualizarMoradores(dt);
   if(MODE==='play')updateFrags(gdt);

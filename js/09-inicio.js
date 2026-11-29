@@ -7,4 +7,4 @@ protegido('player',uiPlayer);protegido('HUD',hudGame);protegido('modo',updateMod
 /* the heavy first paint is done: the opening (js/00c-abertura.js) can start */
 document.documentElement.classList.add('motor-pronto');dispatchEvent(new Event('motor-pronto'));
 /* the character only appears once its frames have loaded (no swap from the drawn fallback to the owner's sprites) */
-loadFolder().catch(e=>console.warn('Portfólio: pasta recursos/',e)).then(()=>{HERO_PRONTO=true}).then(preferRegionTrack);
+loadFolder().catch(e=>console.warn('Portfólio: pasta recursos/',e)).then(()=>{HERO_PRONTO=true;CARGA.pronto=true}).then(preferRegionTrack);

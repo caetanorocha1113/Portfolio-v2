@@ -139,3 +139,12 @@ function tendril(c,r,x,y,len,ang,wd,col,rim){const pts=[];let px=x,py=y,a=ang;co
   if(rim){c.strokeStyle=rim;c.lineWidth=1;c.beginPath();pts.forEach((p,i)=>{const X=p[0]-p[2]/2,Y=p[1];i?c.lineTo(X,Y):c.moveTo(X,Y)});c.stroke()}}
 function thornVine(c,r,x,y,len,ang,col,u){c.strokeStyle=col;c.fillStyle=col;let px=x,py=y,a=ang;const ph=r()*9;c.lineWidth=3*u;for(let t=0;t<len;t+=8*u){const nx=px+Math.cos(a)*8*u,ny=py+Math.sin(a)*8*u;c.lineWidth=Math.max(1,4*u*(1-t/len));c.beginPath();c.moveTo(px,py);c.lineTo(nx,ny);c.stroke();if(r()<.45){const s=r()<.5?1:-1,ta=a+s*1.2,tl=(5+r()*7)*u*(1-t/len*.6);c.beginPath();c.moveTo(nx+Math.cos(a)*2*u,ny+Math.sin(a)*2*u);c.lineTo(nx+Math.cos(ta)*tl,ny+Math.sin(ta)*tl);c.lineTo(nx-Math.cos(a)*2*u,ny-Math.sin(a)*2*u);c.fill()}a+=Math.sin(t*.02+ph)*.12;px=nx;py=ny}}
 function scaffold(c,x,y,sw,sh,col,u){c.strokeStyle=col;c.lineCap='butt';c.lineWidth=8*u;[0,.5,1].forEach(f=>{c.beginPath();c.moveTo(x+sw*f,y+10*u);c.lineTo(x+sw*f,y-sh);c.stroke()});c.lineWidth=7*u;[0,.5,1].forEach(f=>{c.beginPath();c.moveTo(x-12*u,y-sh*f);c.lineTo(x+sw+12*u,y-sh*f);c.stroke()});c.lineWidth=5*u;c.beginPath();c.moveTo(x,y);c.lineTo(x+sw*.5,y-sh*.5);c.moveTo(x+sw*.5,y-sh*.5);c.lineTo(x+sw,y-sh);c.moveTo(x+sw,y);c.lineTo(x+sw*.5,y-sh*.5);c.stroke();c.fillStyle=rgba('#000000',.4);for(const fy of[0,.5,1])for(const fx of[0,.5,1]){c.beginPath();c.arc(x+sw*fx,y-sh*fy,2*u,0,TAU);c.fill()}}
+
+/* ---------- traço mais fino: os contornos do mundo (largura 1,2 a 12) ficam com metade do excesso; os riscos finos e as
+   pinceladas largas (sombras, arcos do fundo) não mudam. Vale para o pintor (js/02c-pintor.js) e para as telas do jogo
+   (js/03-cenario.js e js/04-jogo.js); o HUD e a abertura têm telas próprias e não mudam. */
+const AFINA=.5;
+function larguraFina(w){if(!(w>1.2)||w>=12)return w;const f=1.2+(w-1.2)*AFINA;return w<=8?f:f+(w-f)*(w-8)/4}
+function afinarTraco(alvo){if(!alvo)return;let p=alvo,d=null;while(p&&!(d=Object.getOwnPropertyDescriptor(p,'lineWidth')))p=Object.getPrototypeOf(p);if(!d||!d.set||d.set.fino)return;
+  const set=function(v){this.__lw=+v;d.set.call(this,larguraFina(+v))};set.fino=true;
+  try{Object.defineProperty(alvo,'lineWidth',{configurable:true,get(){return this.__lw!=null?this.__lw:d.get.call(this)},set})}catch(e){/* sem afinar */}}

@@ -494,7 +494,7 @@ function desenharInimigo(e){
   ac2.globalAlpha=alfa;
   const centro=(e.air&&!(e.dead>0&&e.chaoMorto))||(e.dead>0&&e.explodiu);
   if(e.cabecaBaixo&&e.dead<=0){ac2.save();ac2.translate(e.x,e.y);ac2.scale(1,-1);drawSprite(ac2,e.spr,role,t,0,0,e.face,h,e.fl,false);ac2.restore()}
-  else drawSprite(ac2,e.spr,role,t,e.x,e.y,e.face,h,e.fl,centro);
+  else{drawSprite(ac2,e.spr,role,t,e.x,e.y,e.face,h,e.fl,centro);e.quadro=drawSprite.ultimo;e.quadroT=T}
   ac2.globalAlpha=1;
   const cy=e.cabecaBaixo?e.y+ah/2:centro?e.y:e.y-ah/2;return[e.x,cy,ah*(e.explodiu?3:1.6),ah*(e.explodiu?3:1.3)]}
 /* projéteis com desenho do dono (lança, picareta, esporo…) */

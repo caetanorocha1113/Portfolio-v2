@@ -96,7 +96,11 @@ const curTrack=()=>MUS.list[MUS.idx];
 function musicTime(){const tr=curTrack();if(!tr)return 0;if(!MUS.playing)return MUS.pos;if(tr.builtin)return Math.max(0,MUS.startPos+(AU.C.currentTime-MUS.startCtx));return tr.el?tr.el.currentTime:0}
 function musicDur(tr=curTrack()){return tr?(tr.builtin?tr.dur:(tr.el&&isFinite(tr.el.duration)?tr.el.duration:0)):0}
 function stopEngine(){if(MUS.timer){clearInterval(MUS.timer);MUS.timer=null}if(MUS.bus){killBus(MUS.bus);MUS.bus=null}MUS.list.forEach(t=>{if(t.el&&!t.el.paused)t.el.pause()})}
-function connectEl(tr){if(tr.src||!AU.C)return;try{tr.src=AU.C.createMediaElementSource(tr.el);tr.g=AU.C.createGain();tr.src.connect(tr.g);tr.g.connect(AU.music)}catch(e){}tr.el.onended=()=>{if(curTrack()!==tr)return;if(SET.follow&&(tr.region>=0||tr.tema!=null))musicSeek(0,true);else musicNext()}}
+function connectEl(tr){if(tr.src||!AU.C)return;try{tr.src=AU.C.createMediaElementSource(tr.el);tr.g=AU.C.createGain();tr.src.connect(tr.g);tr.g.connect(AU.music)}catch(e){}tr.el.onended=()=>{if(curTrack()!==tr)return;
+  /* no modo Jogo (ou com o alfinete), a faixa da área ou do Guardião recomeça sem pausa: antes ela pulava para a próxima da lista
+     (às vezes com a aba escondida) e o jogo trocava de volta ao voltar, com duas trocas seguidas */
+  if(musicaSegue()){try{tr.el.currentTime=0;tr.el.play().catch(()=>{})}catch(e){}return}
+  if(SET.follow&&(tr.region>=0||tr.tema!=null))musicSeek(0,true);else musicNext()}}
 function musicPlay(){const C=audioInit();if(!C)return;if(C.state==='suspended')C.resume();const tr=curTrack();if(!tr)return;stopEngine();MUS.playing=true;MUS.started=true;
   if(tr.builtin){MUS.bus=newBus();MUS.startCtx=C.currentTime+.05;MUS.startPos=MUS.pos;MUS.step=Math.ceil(MUS.pos/tr.stepDur);(tr.beds||[]).forEach(k=>bed(MUS.bus,k,C.currentTime));MUS.timer=setInterval(musicTick,40);musicTick()}
   else{connectEl(tr);/* entra subindo, sem estalo */if(tr.g){if(typeof rampaSuave==='function')rampaSuave(tr.g.gain,1,.9,0);else{tr.g.gain.cancelScheduledValues(C.currentTime);tr.g.gain.setValueAtTime(0,C.currentTime);tr.g.gain.linearRampToValueAtTime(1,C.currentTime+.9)}}try{tr.el.currentTime=MUS.pos}catch(e){}tr.el.play().catch(()=>{})}
@@ -134,8 +138,10 @@ const SYN={
  salto_duplo:(t,v)=>{for(let k=0;k<3;k++)nz(t+k*.045,.06,2400+k*600,'bandpass',.12*v)},
  pouso:(t,v)=>{tone(t,'sine',140,55,.14,.24*v);nz(t,.08,600,'lowpass',.14*v)},
  passo:(t,v)=>nz(t,.03,2000+Math.random()*900,'bandpass',.05*v),
- golpe:(t,v)=>nz(t,.16,900,'bandpass',.18*v,3400),
- acerto:(t,v)=>{tone(t,'square',190,80,.09,.1*v);nz(t,.06,1200,'bandpass',.18*v)},
+ /* golpe: o "vush" da espada cortando o ar (sobe rápido e some); acerto: estalo seco + corte + baque grave, com um leve toque metálico.
+    Cada um varia um pouco de altura a cada vez, para não soar repetido */
+ golpe:(t,v)=>{const p=.92+Math.random()*.16;nz(t,.12,1300*p,'bandpass',.3*v,5200*p);nz(t+.012,.08,5200*p,'highpass',.08*v,8800)},
+ acerto:(t,v)=>{const p=.9+Math.random()*.2;nz(t,.02,4400*p,'highpass',.42*v);nz(t,.12,2600*p,'bandpass',.36*v,620);tone(t,'sine',200*p,48,.17,.34*v);tone(t+.004,'triangle',1180*p,760,.08,.06*v,true)},
  dano:(t,v)=>{tone(t,'sawtooth',420,120,.3,.1*v);tone(t,'sawtooth',446,128,.3,.07*v);nz(t,.15,900,'lowpass',.18*v)},
  coleta:(t,v)=>{tone(t,'sine',1320,1330,.25,.07*v,true);tone(t+.06,'sine',1980,1990,.3,.05*v,true)},
  avanco:(t,v)=>nz(t,.22,3000,'bandpass',.16*v,500),

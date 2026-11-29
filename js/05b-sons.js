@@ -27,7 +27,7 @@ function faixaDesejada(i){
   const L=MUS.list;
   if(MODE==='play'){
     /* luta com um Guardião: a música dele (o campo "musica" do recursos/Bosses/chefes.json) */
-    const ch=typeof chefeAtivo==='function'&&chefeAtivo();if(ch&&ch.faixa>=0)return ch.faixa;
+    const ch=typeof chefeAtivo==='function'&&chefeAtivo();if(ch&&ch.faixa>=0)return ch.fase===2&&ch.faixa2>=0?ch.faixa2:ch.faixa;
     const sala=WORLD.salaEm(PL.x,PL.y-40);
     if(sala&&sala.secreta){const s=L.findIndex(t=>t.segredo);if(s>=0)return s}
   }
@@ -61,6 +61,14 @@ function sonsDoPersonagem(){
   somLoop('loop_parede',jogo&&!PL.on&&PL.wall!==0&&PL.vy>60&&typeof temPoder==='function'&&temPoder('garras'),.7);
   somLoop('loop_queda',jogo&&!PL.on&&PL.vy>1100,.6);
   somLoop('loop_corrida',jogo&&PL.sdash>0,.8)}
+/* sair da aba: a música desce e pausa e os sons em laço param (o jogo também para); ao voltar, o áudio retoma e a mesma faixa
+   volta subindo de onde estava. Antes, os passos em laço seguiam tocando com a aba escondida, e os temporizadores atrasados
+   da aba (e o áudio suspenso pelo navegador) deixavam a música muda ou trocada ao voltar */
+let voltaDaAba=null;
+document.addEventListener('visibilitychange',()=>{const C=AU.C;if(!C)return;
+  if(document.hidden){pararLoops();passosAtual=null;if(MUS.playing&&!voltaDaAba){voltaDaAba={pos:musicTime(),idx:MUS.idx};musicPause()}return}
+  const volta=()=>{const v=voltaDaAba;voltaDaAba=null;if(v&&!MUS.playing&&MUS.idx===v.idx){MUS.pos=v.pos;musicPlay()}};
+  if(C.state!=='running')C.resume().then(volta,volta);else volta()});
 /* com os passos em laço, o passo avulso (sintetizado) não toca */
 const passoEmLaco=()=>!!loopPassos();
 

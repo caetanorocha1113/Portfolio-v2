@@ -510,12 +510,13 @@ Uma pasta por chefe (uma subpasta por animação, quadros `1.png`, `2.png`…), 
 | `olha_esquerda` | `true` se os quadros desenham o chefe virado para a esquerda |
 | `animacoes` | papel → subpasta (ou lista de subpastas tocadas em sequência). Começando por `inimigos/`, `Bosses/` ou `NPCs/`, vale o caminho a partir de `recursos/` (o Guardião do Número usa os orbes do Soul Twister assim) |
 | `fps`, `repetir` | quadros por segundo e quais papéis tocam em laço (`padrao` vale para os outros) |
-| `escala` | aumenta ou diminui o desenho (`1` = a mesma escala do personagem; os Guardiões das Eras usam `1.35`) |
+| `escala` | aumenta ou diminui o desenho (`1` = a mesma escala do personagem; os Guardiões das Eras usam `1.35` e a Guardiã da Seiva, `2`) |
 | `viradas` | papéis cujos quadros olham para o lado contrário dos outros (nos Guardiões das Eras, os da parede: a parede fica à direita no desenho) |
 | `ancora` | papel → `[x, y]`, de 0 a 1: o ponto do quadro que fica parado no lugar do chefe (nos da parede, o lado da parede: `[0.93, 0.52]`). Sem ele, vale o meio do quadro |
 | `velocidade` | o ritmo da luta inteira: animações, pausas entre os golpes, movimentos e tiros (`1` = normal, `1.3` = 30% mais rápida; os Guardiões das Eras usam `1.3`) |
 | `branco` | uma cor (`"#8c99bd"`) para as placas brancas chapadas do corpo; a máscara (branco pequeno e quase redondo) continua branca. Os PNGs não mudam: a cor é trocada ao carregar |
 | `filhote` | (`ninhada`) a pasta, no `inimigos.json`, do filhote que ela solta |
+| `musica_fase2` | a faixa da segunda metade da luta (troca cruzada quando a luta muda de fase). Os Guardiões das Eras usam `"63 Sisters of Battle"` quando os dois descem juntos |
 
 **Lutas** (o roteiro de cada uma está em `js/08c-chefes.js`):
 
@@ -528,7 +529,7 @@ Uma pasta por chefe (uma subpasta por animação, quadros `1.png`, `2.png`…), 
 | `agulha` | rápida: investida, agulha que vai e volta presa num fio, salto com investida do alto, esfera de fios. Na metade da vida também se defende (bater nela nessa hora provoca um contra-ataque) e solta farpas que ficam no ar | `parado`, `floreio`, `preparar_pulo`, `pulo`, `pouso`, `pouso_forte`, `preparar_investida`, `investida`, `fim_investida`, `preparar_ar`, `ar`, `preparar_arremesso`, `arremesso`, `fim_arremesso`, `agulha`, `preparar_esfera`, `esfera`, `bola`, `fim_esfera`, `preparar_contra`, `guarda`, `fim_contra`, `preparar_contragolpe`, `contragolpe`, `fim_contragolpe`, `preparar_farpas`, `farpas`, `fim_farpas`, `farpa`, `farpa_quebra`, `atordoada`, `ferida` |
 
 - Os quadros de cada chefe só carregam quando o jogador chega perto da matéria dele (o site abre mais rápido).
-- As caixas que levam golpe e que machucam saem do desenho de cada quadro (a parte sólida do PNG), então acompanham cada pose.
+- As caixas saem do desenho de cada quadro, então acompanham cada pose. A que leva golpe é o miolo do desenho (a parte cheia do corpo): rastros de investida, arcos de golpe e lâminas finas ficam de fora. A que machuca é o desenho todo menos o que fica atrás do corpo, então o rastro não fere, mas o arco do golpe na frente fere. As criaturas comuns usam o miolo do quadro que está na tela (a não ser que tenham `caixa` no `inimigos.json`).
 - Sem `chefes.json`, ou sem os quadros de um chefe, a passagem daquela matéria fica aberta e os poderes dela valem: o jogo nunca trava por falta de arquivo.
 - O que já foi vencido fica guardado no navegador. Para recomeçar a jornada, apague os dados do site no navegador.
 

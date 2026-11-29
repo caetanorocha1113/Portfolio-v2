@@ -701,3 +701,19 @@ html:not(.playing) .minimapa{display:none}
 .tr-tri::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(232,211,162,.5),transparent)}
 .tr-tri .tr-tri-n{color:var(--ink-dim);letter-spacing:.12em;text-transform:none;font-family:var(--body);font-style:italic;font-size:.92rem}
 .trilha.filtrada .tr-tri.vazio{display:none}
+
+/* carregando: um círculo de tinta que se desenha sozinho e uma frase curta (js/07-interface.js) */
+.carregando{position:fixed;left:50%;bottom:clamp(14px,4vh,34px);z-index:45;display:flex;align-items:center;gap:.6rem;padding:.42rem .95rem .42rem .55rem;transform:translate(-50%,8px);opacity:0;transition:opacity .28s ease,transform .28s ease;pointer-events:none;color:var(--ink);font-family:var(--display);font-size:.86rem;letter-spacing:.1em;background:rgba(6,5,10,.64);border-radius:999px;box-shadow:0 0 0 1px rgba(236,230,216,.14);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.carregando[hidden]{display:none}
+.carregando.on{opacity:1;transform:translate(-50%,0)}
+.carregando .cg-tinta{width:24px;height:24px;flex:none;overflow:visible}
+.carregando .cg-aro{fill:none;stroke:rgba(236,230,216,.16);stroke-width:1.6}
+.carregando .cg-traco{fill:none;stroke:#efe6d2;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:.3 .7;animation:cg-tinta 1.2s cubic-bezier(.45,.1,.55,.9) infinite}
+@keyframes cg-tinta{to{stroke-dashoffset:-1}}
+.carregando .cg-barra{width:min(220px,50vw);height:2px;border-radius:2px;background:rgba(236,230,216,.15);overflow:hidden}
+.carregando .cg-barra[hidden]{display:none}
+.carregando .cg-barra i{display:block;height:100%;width:0;background:#efe6d2;transition:width .35s ease}
+.carregando.grande{left:0;right:0;top:0;bottom:0;transform:none;flex-direction:column;justify-content:center;gap:1.1rem;padding:0;border-radius:0;font-size:1.05rem;background:radial-gradient(ellipse at center,rgba(10,8,16,.5),rgba(3,3,6,.9));box-shadow:none}
+.carregando.grande.on{transform:none}
+.carregando.grande .cg-tinta{width:58px;height:58px}
+@media (prefers-reduced-motion:reduce){.carregando .cg-traco{animation-duration:3.2s}}

@@ -242,7 +242,7 @@ musica:['Música',`<h4>O player</h4>
 chefes:['Guardiões',`<h4>As arenas</h4>
 <p>Cada matéria termina numa arena fechada, depois da câmara do 2º trimestre e de uma antessala com banco. No modo Jogo, entrar nela começa a luta: o portão de trás desce, a câmera fica presa na arena, a vida do Guardião aparece embaixo da tela e a música dele toca. O portão do outro lado só sobe quando ele cai. Quem cai na luta desperta no banco da antessala, antes da entrada, e o Guardião volta ao começo.</p>
 <h4>Quem guarda cada matéria</h4>
-<p>Em <code>recursos/Bosses/chefes.json</code>: <code>area</code>, <code>pasta</code>, <code>nome</code>, <code>luta</code>, <code>vida</code>, <code>musica</code> e as animações por papel. Lutas: <b>tribunal</b> (três juízes), <b>arcano</b> (some, orbes, queda), <b>trupe</b> (encenador, morcegos de fogo, espinhos, balão), <b>ninhada</b> (investidas e filhotes) e <b>agulha</b> (rápida, agulha com fio, farpas). A lista de papéis de cada luta está em <code>recursos/LEIA-ME.md</code>.</p>
+<p>Em <code>recursos/Bosses/chefes.json</code>: <code>area</code>, <code>pasta</code>, <code>nome</code>, <code>luta</code>, <code>vida</code>, <code>musica</code> (e <code>musica_fase2</code>, a da segunda metade da luta) e as animações por papel. As caixas de golpe saem do miolo de cada quadro (o rastro e o arco do golpe não contam como corpo). Lutas: <b>tribunal</b> (três juízes), <b>arcano</b> (some, orbes, queda), <b>trupe</b> (encenador, morcegos de fogo, espinhos, balão), <b>ninhada</b> (investidas e filhotes) e <b>agulha</b> (rápida, agulha com fio, farpas). A lista de papéis de cada luta está em <code>recursos/LEIA-ME.md</code>.</p>
 <h4>Os poderes de cada vitória</h4>
 <p>O campo <code>jogo.poder_recompensa</code> de cada matéria, em <code>conteudo/portfolio.json</code> (um poder ou uma lista). Avanço e cura valem desde o começo.</p>
 <h4>Moradores</h4>
@@ -254,7 +254,7 @@ controles:['Controles',`<h4>Passeio</h4>
 <tr><td>Andar</td><td>A D ou ← →</td><td>analógico ou direcional</td><td>◀ ▶</td></tr><tr><td>Pular</td><td>Espaço ou Z (segure para pular mais alto)</td><td>A (✕)</td><td>⤒</td></tr>
 <tr><td>Salto duplo</td><td>pular de novo no ar</td><td>A no ar</td><td>⤒ no ar</td></tr><tr><td>Golpe</td><td>J ou X</td><td>X (▢)</td><td>✦</td></tr>
 <tr><td>Golpe para cima</td><td>W ou ↑ + golpe</td><td>▲ + X</td><td>▲ + ✦</td></tr><tr><td>Golpe para baixo (quica)</td><td>S ou ↓ + golpe no ar</td><td>▼ + X no ar</td><td>▼ + ✦</td></tr>
-<tr><td>Avanço</td><td>K, C ou Shift</td><td>RT ou RB</td><td>»</td></tr><tr><td>Cura (gasta luz)</td><td>H</td><td>segurar B (◯)</td><td>◉</td></tr><tr><td>Magias: para frente, para cima (W + F), para baixo no ar (S + F)</td><td>F</td><td>tocar B (com ▲ ou ▼)</td><td>✧</td></tr>
+<tr><td>Avanço</td><td>K, C ou Shift</td><td>RT ou RB</td><td>»</td></tr><tr><td>Cura (gasta luz)</td><td>H</td><td>segurar B (◯)</td><td>◉</td></tr><tr><td>Magias: para frente (um espírito que voa), para cima (W + F), para baixo (S + F: mergulho e explosão)</td><td>F</td><td>tocar B (com ▲ ou ▼)</td><td>✧</td></tr>
 <tr><td>Escalar paredes (garras)</td><td>encostar na parede no ar, empurrar contra ela e pular</td><td>o mesmo, com o analógico e A</td><td>—</td></tr><tr><td>Super avanço</td><td>segurar L e soltar</td><td>segurar LT e soltar</td><td>—</td></tr>
 <tr><td>Conversar, ler uma placa, examinar uma relíquia, sentar no banco, abrir a página que acabou de pegar</td><td>W, ↑ ou E</td><td>▲ ou Y (△)</td><td>▲</td></tr><tr><td>Levantar do banco</td><td>andar, pular, golpe ou avanço</td><td>o mesmo</td><td>◀ ▶ ⤒</td></tr>
 <tr><td>Mapa</td><td>M</td><td>LB ou Back</td><td>—</td></tr><tr><td>Poderes</td><td>I (ou Tab, só no Jogo)</td><td>Start</td><td>botão Poderes</td></tr><tr><td>Fechar um painel, voltar no menu</td><td>Esc</td><td>B</td><td>×</td></tr>
@@ -273,3 +273,25 @@ const gt=$('gtabs');Object.entries(GUIDE).forEach(([k,[n]])=>{const b=document.c
 function showTab(k){if(!GUIDE[k])k='comeco';$('gbody').innerHTML=GUIDE[k][1];if(k==='pasta'&&typeof renderFolderStatus==='function')renderFolderStatus();$('gbody').scrollTop=0;gt.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k))}
 
 
+
+/* ---------- carregando: um círculo de tinta que se desenha sozinho e uma frase curta, enquanto falta alguma coisa ----------
+   No modo Jogo, antes do viajante: a tela escurece com a barra da carga da pasta. Depois, um aviso pequeno embaixo quando
+   o cenário ainda está sendo pintado, quando um Guardião está carregando ou quando a música ainda não chegou. */
+const CARREGA=(()=>{const el=document.createElement('div');el.className='carregando';el.id='carregando';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.hidden=true;
+  el.innerHTML='<svg class="cg-tinta" viewBox="0 0 48 48" aria-hidden="true"><path class="cg-aro" d="M24 6.5c9.6-.4 17.3 7.6 17.4 17.4.1 9.9-7.6 17.7-17.5 17.6C14.2 41.4 6.4 33.8 6.6 24 6.8 14.4 14.5 6.9 24 6.5"/><path class="cg-traco" pathLength="1" d="M24 6.5c9.6-.4 17.3 7.6 17.4 17.4.1 9.9-7.6 17.7-17.5 17.6C14.2 41.4 6.4 33.8 6.6 24 6.8 14.4 14.5 6.9 24 6.5"/></svg><span class="cg-txt"></span><span class="cg-barra" hidden><i></i></span>';
+  document.body.appendChild(el);let atual='',desde=0,saindo=0;const tx=el.querySelector('.cg-txt'),br=el.querySelector('.cg-barra');
+  function estado(){if(document.documentElement.classList.contains('abertura-cobrindo'))return null;const jogo=MODE==='play';
+    if(jogo&&!HERO_PRONTO)return{t:'Preparando o viajante…',grande:true,p:typeof CARGA!=='undefined'&&CARGA.total?CARGA.feitos/CARGA.total:null};
+    if(jogo&&typeof CHEFES!=='undefined'){const sa=WORLD.salaEm(PL.x,PL.y-40);if(sa&&(sa.tipo==='arena'||sa.tipo==='antessala')&&CHEFES.some(b=>b.carregando&&b.reg===sa.regiao))return{t:'O Guardião desperta…',espera:250}}
+    if(typeof FALTA_PINTAR!=='undefined'&&(FALTA_PINTAR>.2||(jogo&&FALTA_FUNDO)))return{t:'Pintando o cenário…',espera:420};
+    if(MUS.playing){const tr=curTrack();if(tr&&tr.el&&!tr.builtin&&tr.el.readyState<3&&!tr.el.ended)return{t:'Carregando a música…',espera:700}}
+    return null}
+  function quadro(){const s=estado(),agora=performance.now();
+    if(!s){atual='';if(!el.hidden&&!saindo){el.classList.remove('on');saindo=setTimeout(()=>{el.hidden=true;saindo=0},280)}return}
+    if(s.t!==atual){atual=s.t;desde=agora}
+    if(agora-desde<(s.espera||0))return;
+    if(saindo){clearTimeout(saindo);saindo=0}
+    if(el.hidden){el.hidden=false;requestAnimationFrame(()=>el.classList.add('on'))}else el.classList.add('on');
+    el.classList.toggle('grande',!!s.grande);if(tx.textContent!==s.t)tx.textContent=s.t;
+    br.hidden=s.p==null;if(s.p!=null)br.firstChild.style.width=Math.round(Math.min(1,s.p)*100)+'%'}
+  return{quadro}})();

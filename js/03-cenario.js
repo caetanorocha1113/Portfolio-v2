@@ -11,7 +11,7 @@ const TEMA=REGS.map(g=>Math.max(0,TEMA_IDS.indexOf(g.tema)));
 const VARIANTE=REGS.map(g=>+g.variante||0);
 WORLD.salas.forEach(s=>{s.tema=REGS[s.regiao].tema});
 usarMapa(WORLD);
-const mcv=document.getElementById('mundo'),mc=mcv.getContext('2d');
+const mcv=document.getElementById('mundo'),mc=mcv.getContext('2d');afinarTraco(mc);
 const CAM={x:0,y:0,ok:false};let ZOOM=1,VW=1440,VH=820,RS=1;
 const PAR_LONGE=.35,PAR_PERTO=.62,PFRENTE=1.22;
 /* afastar a câmera (lutas com os Guardiões): só muda o quanto se vê; os blocos já pintados são reaproveitados */
@@ -30,7 +30,7 @@ function criarPintor(){try{if(typeof Worker==='undefined'||typeof OffscreenCanva
     w.postMessage({tipo:'mundo',regioes:REGS.map(g=>({id:g.id,nome:g.nome,tema:g.tema,variante:g.variante,chefe:g.chefe})),semente:7});return w}catch(e){return null}}
 function recebePintor(e){const m=e.data;
   if(m.tipo==='bloco'){emVoo=Math.max(0,emVoo-1);const[k,id]=m.chave.split('#'),b=blocos.get(k);if(b&&b.id==id&&Math.abs(m.rs-RS)<.001){b.img=m.bmp;b.pronto=true;b.rapido=null}else if(m.bmp.close)m.bmp.close()}
-  else if(m.tipo==='fundo'){fundoEmVoo=Math.max(0,fundoEmVoo-1);const f=fundos.get(m.sala);if(f&&Math.abs(m.rs-RS)<.001){f.longe=m.longe;f.perto=m.perto;f.pronto=true}else{m.longe.bmp.close&&m.longe.bmp.close();m.perto.bmp.close&&m.perto.bmp.close()}}
+  else if(m.tipo==='fundo'){fundoEmVoo=Math.max(0,fundoEmVoo-1);const f=fundos.get(m.sala);if(f&&Math.abs(m.rs-RS)<.001){f.longe=m.longe;f.perto=m.perto;f.pronto=true;f.prontoEm=performance.now()}else{m.longe.bmp.close&&m.longe.bmp.close();m.perto.bmp.close&&m.perto.bmp.close()}}
   else if(m.tipo==='erro'){console.warn('Portfólio: pintor',m.msg);if(m.chave){emVoo=Math.max(0,emVoo-1);const[k,id]=m.chave.split('#'),b=blocos.get(k);if(b&&b.id==id)b.falhou=true}else{fundoEmVoo=Math.max(0,fundoEmVoo-1);const f=fundos.get(m.sala);if(f)f.falhou=true}}}
 /* the owner's background images (recursos/fundos) go to the painter too */
 function enviarFundoDono(i){const b=ASSETS.bg[i],P=PINTOR_F||PINTOR;if(!P)return;if(!b||!b.img){P.postMessage({tipo:'imagem',regiao:i,bmp:null});return}
@@ -53,15 +53,17 @@ function detalharAqui(b){const X=b.bx*BLOCO,Y=b.by*BLOCO,ss=salasPerto(X,Y,BLOCO
   try{pintarBloco(c,X,Y,BLOCO,RS,ss,false);postFX(cv,c,RS,'meio',b.bx*73+b.by*131+999,ss[0]?VARIANTE[ss[0].regiao]:0)}catch(e){console.warn('bloco',e)}
   b.img=cv;b.pronto=true;b.rapido=null}
 /* ---------- far and near background of each room (bigger than the room, so parallax never shows an edge) ---------- */
-const fundos=new Map();
+const fundos=new Map(),FUNDOS_MAX=20;
+/* quanto da vista ainda espera o pintor (o aviso "Pintando o cenário…", js/07-interface.js) */
+let FALTA_PINTAR=0,FALTA_FUNDO=false;
 function limparFundos(){fundos.forEach(f=>{for(const k of['longe','perto'])if(f[k]&&f[k].bmp&&f[k].bmp.close)f[k].bmp.close()});fundos.clear();fundoEmVoo=0}
 function medidasFundo(s,par){const PX=Math.max(90,(1-par)*(VW-s.w)/2+120),PY=Math.max(90,(1-par)*(VH-s.h)/2+120);return{bw:s.w+2*PX,bh:s.h+2*PY,rb:RS*.42}}
 function fundoDe(s){let f=fundos.get(s.id);if(!f){f={pronto:false,pedido:false,uso:0,longe:null,perto:null};fundos.set(s.id,f);
-    if(fundos.size>14){const v=[...fundos.entries()].sort((a,b)=>a[1].uso-b[1].uso);for(let q=0;q<fundos.size-14;q++){const[id,o]=v[q];for(const k of['longe','perto'])if(o[k]&&o[k].bmp&&o[k].bmp.close)o[k].bmp.close();fundos.delete(id)}}}
+    if(fundos.size>FUNDOS_MAX){const v=[...fundos.entries()].sort((a,b)=>a[1].uso-b[1].uso);for(let q=0;q<fundos.size-FUNDOS_MAX;q++){const[id,o]=v[q];for(const k of['longe','perto'])if(o[k]&&o[k].bmp&&o[k].bmp.close)o[k].bmp.close();fundos.delete(id)}}}
   f.uso=usoTick;return f}
 function pintarFundoAqui(s,f){const out={};for(const camada of['longe','perto']){const d=medidasFundo(s,camada==='longe'?PAR_LONGE:PAR_PERTO),cv=novoCanvas(d.bw*d.rb,d.bh*d.rb),c=cv.getContext('2d');
     try{if(camada==='longe'){pintarFundoLonge(c,s,d.bw,d.bh,d.rb,ASSETS.bg[s.regiao],(s.regiaoAcima??s.regiaoAntes)!=null?ASSETS.bg[s.regiaoAcima??s.regiaoAntes]:null);postFX(cv,c,d.rb,'back',s.id*7+3,VARIANTE[s.regiao])}else pintarFundoPerto(c,s,d.bw,d.bh,d.rb)}catch(e){console.warn('fundo',e)}
-    out[camada]={bmp:cv,bw:d.bw,bh:d.bh}}f.longe=out.longe;f.perto=out.perto;f.pronto=true}
+    out[camada]={bmp:cv,bw:d.bw,bh:d.bh}}f.longe=out.longe;f.perto=out.perto;f.pronto=true;f.prontoEm=performance.now()}
 function rerenderRegion(i){for(const s of WORLD.salas)if(s.regiao===i){const f=fundos.get(s.id);if(f){for(const k of['longe','perto'])if(f[k]&&f[k].bmp&&f[k].bmp.close)f[k].bmp.close();fundos.delete(s.id)}}enviarFundoDono(i)}
 /* ask for what the camera needs (nearest first); without a Worker, paint one thing per frame here */
 function pedirPintura(x0,y0,x1,y1){
@@ -69,28 +71,39 @@ function pedirPintura(x0,y0,x1,y1){
   const faltam=[...blocos.values()].filter(b=>!b.pronto&&!b.pedido&&!b.falhou&&b.uso>=usoTick-1).sort((a,b)=>Math.hypot((a.bx+.5)*BLOCO-CAM.x,(a.by+.5)*BLOCO-CAM.y)-Math.hypot((b.bx+.5)*BLOCO-CAM.x,(b.by+.5)*BLOCO-CAM.y));
   if(PINTOR){const lim=2*Math.max(1,PINTORES.length),manda=b=>{b.pedido=true;emVoo++;const w=PINTORES.length?PINTORES[vezPintor++%PINTORES.length]:PINTOR;w.postMessage({tipo:'bloco',chave:b.k+'#'+b.id,bx:b.bx,by:b.by,S:BLOCO,rs:RS})};
     for(const b of faltam){if(emVoo>=lim)break;manda(b)}
-    for(const s of salasVis){if(fundoEmVoo>=1)break;const f=fundoDe(s);if(f.pronto||f.pedido||f.falhou)continue;f.pedido=true;fundoEmVoo++;
-      (PINTOR_F||PINTOR).postMessage({tipo:'fundo',sala:s.id,rs:RS,longe:medidasFundo(s,PAR_LONGE),perto:medidasFundo(s,PAR_PERTO)})}
+    /* fundos: primeiro os da vista, depois os das salas vizinhas (quem anda ou cai para lá já encontra pronto) */
+    const vizinhas=WORLD.salas.filter(s=>!salaFechada(s)&&!salasVis.includes(s)&&!(s.x>x1+VW*1.3||s.x+s.w<x0-VW*1.3||s.y>y1+VH*1.3||s.y+s.h<y0-VH*1.3)).sort((a,b)=>Math.hypot(a.x+a.w/2-CAM.x,a.y+a.h/2-CAM.y)-Math.hypot(b.x+b.w/2-CAM.x,b.y+b.h/2-CAM.y));
+    for(const s of salasVis.concat(vizinhas.slice(0,6))){if(fundoEmVoo>=2)break;const f=fundoDe(s);if(f.pronto||f.pedido||f.falhou)continue;f.pedido=true;
+      const w=fundoEmVoo===0||PINTORES.length<2?(PINTOR_F||PINTOR):PINTORES[PINTORES.length-1];fundoEmVoo++;
+      w.postMessage({tipo:'fundo',sala:s.id,rs:RS,longe:medidasFundo(s,PAR_LONGE),perto:medidasFundo(s,PAR_PERTO)})}
     /* blocks around the view, painted ahead (nearest first): walking into the next room finds it ready */
     if(emVoo<lim){const mx=VW*1.0,my=VH*.9,perto=[];for(let by=Math.floor((y0-my)/BLOCO);by<=Math.floor((y1+my)/BLOCO);by++)for(let bx=Math.floor((x0-mx)/BLOCO);bx<=Math.floor((x1+mx)/BLOCO);bx++){const X=bx*BLOCO,Y=by*BLOCO;if(!salasPerto(X,Y,BLOCO,200).length)continue;const k=bx+','+by,b0=blocos.get(k);if(b0){b0.uso=usoTick;if(b0.pronto||b0.pedido||b0.falhou)continue}perto.push([bx,by,Math.hypot(X+BLOCO/2-CAM.x,Y+BLOCO/2-CAM.y)])}
       perto.sort((a,b)=>a[2]-b[2]);for(const[bx,by]of perto){if(emVoo>=lim)break;manda(blocoEm(bx,by))}}
     return}
   for(const s of salasVis){const f=fundoDe(s);if(!f.pronto){pintarFundoAqui(s,f);return}}
   if(faltam[0])detalharAqui(faltam[0])}
-function desenharFundoSala(s,camada,par,W,H,Z){const f=fundos.get(s.id),L=f&&f.pronto?f[camada]:null;if(!L)return false;
+function desenharFundoSala(s,camada,par,W,H,Z){const f=fundos.get(s.id),L=f&&f.pronto?f[camada]:null;if(!L||!L.bmp)return false;
   const cx=W/2+(s.x+s.w/2-CAM.x)*Z*par,cy=H/2+(s.y+s.h/2-CAM.y)*Z*par;mc.drawImage(L.bmp,cx-L.bw*Z/2,cy-L.bh*Z/2,L.bw*Z,L.bh*Z);return true}
 function desenharMundo(trabalhar){const W=mcv.width,H=mcv.height,Z=ZOOM*FD;usoTick++;
   mc.setTransform(1,0,0,1,0,0);mc.globalAlpha=1;mc.globalCompositeOperation='source-over';mc.fillStyle='#030407';mc.fillRect(0,0,W,H);
   const x0=CAM.x-VW/2,y0=CAM.y-VH/2,x1=x0+VW,y1=y0+VH;
-  for(const s of WORLD.salas){if(s.x>x1+60||s.x+s.w<x0-60||s.y>y1+60||s.y+s.h<y0-60||salaFechada(s))continue;fundoDe(s);
-    const m=60,sx=Math.round((s.x-m-CAM.x)*Z+W/2),sy=Math.round(((s.ceu?s.y-2600:s.y)-m-CAM.y)*Z+H/2),sw=Math.round((s.w+2*m)*Z),sh=Math.round(((s.ceu?s.h+2600:s.h)+2*m)*Z);
-    mc.save();mc.beginPath();mc.rect(sx,sy,sw,sh);mc.clip();
-    if(!desenharFundoSala(s,'longe',PAR_LONGE,W,H,Z)){const P=REG[TEMA[s.regiao]].p,g=mc.createLinearGradient(0,sy,0,sy+sh);g.addColorStop(0,P.top);g.addColorStop(1,P.bot||P.far);mc.fillStyle=g;mc.fillRect(sx,sy,sw,sh)}
-    desenharFundoSala(s,'perto',PAR_PERTO,W,H,Z);
+  const vis=WORLD.salas.filter(s=>!(s.x>x1+60||s.x+s.w<x0-60||s.y>y1+60||s.y+s.h<y0-60||salaFechada(s))),agora=performance.now();
+  const ret=s=>{const m=60;return[Math.round((s.x-m-CAM.x)*Z+W/2),Math.round(((s.ceu?s.y-2600:s.y)-m-CAM.y)*Z+H/2),Math.round((s.w+2*m)*Z),Math.round(((s.ceu?s.h+2600:s.h)+2*m)*Z)]},
+    exato=s=>[Math.round((s.x-CAM.x)*Z+W/2),Math.round(((s.ceu?s.y-2600:s.y)-CAM.y)*Z+H/2),Math.round(s.w*Z),Math.round((s.ceu?s.h+2600:s.h)*Z)];
+  for(const s of vis){const f=fundoDe(s),[sx,sy,sw,sh]=ret(s);
+    mc.save();mc.beginPath();mc.rect(sx,sy,sw,sh);
+    /* tira do recorte o interior das outras salas visíveis que caem dentro desta margem (regra par-ímpar) */
+    for(const o of vis){if(o===s)continue;let[ox,oy,ow,oh]=exato(o);const ax=Math.max(ox,sx),ay=Math.max(oy,sy),bx=Math.min(ox+ow,sx+sw),by=Math.min(oy+oh,sy+sh);if(bx>ax&&by>ay)mc.rect(ax,ay,bx-ax,by-ay)}
+    mc.clip('evenodd');
+    const aF=f.pronto?(f.prontoEm?Math.min(1,(agora-f.prontoEm)/450):1):0;
+    if(aF<1){const P=REG[TEMA[s.regiao]].p,g=mc.createLinearGradient(0,sy,0,sy+sh);g.addColorStop(0,P.top);g.addColorStop(1,P.bot||P.far);mc.fillStyle=g;mc.fillRect(sx,sy,sw,sh)}
+    if(aF>0){mc.globalAlpha=aF;desenharFundoSala(s,'longe',PAR_LONGE,W,H,Z);desenharFundoSala(s,'perto',PAR_PERTO,W,H,Z);mc.globalAlpha=1}
     mc.restore()}
-  const bx0=Math.floor(x0/BLOCO),bx1=Math.floor(x1/BLOCO),by0=Math.floor(y0/BLOCO),by1=Math.floor(y1/BLOCO);
-  for(let by=by0;by<=by1;by++)for(let bx=bx0;bx<=bx1;bx++){const b=blocoEm(bx,by),img=b.pronto?b.img:provisorio(b);const px=Math.round((bx*BLOCO-CAM.x)*Z+W/2),py=Math.round((by*BLOCO-CAM.y)*Z+H/2),
+  const bx0=Math.floor(x0/BLOCO),bx1=Math.floor(x1/BLOCO),by0=Math.floor(y0/BLOCO),by1=Math.floor(y1/BLOCO);let nb=0,nf=0;
+  FALTA_FUNDO=vis.some(s=>{const f=fundos.get(s.id);return!f||!f.pronto});
+  for(let by=by0;by<=by1;by++)for(let bx=bx0;bx<=bx1;bx++){const b=blocoEm(bx,by),img=b.pronto?b.img:provisorio(b);nb++;if(!b.pronto)nf++;const px=Math.round((bx*BLOCO-CAM.x)*Z+W/2),py=Math.round((by*BLOCO-CAM.y)*Z+H/2),
     pw=Math.round(((bx+1)*BLOCO-CAM.x)*Z+W/2)-px,ph=Math.round(((by+1)*BLOCO-CAM.y)*Z+H/2)-py;mc.drawImage(img,px,py,pw+1,ph+1)}
+  FALTA_PINTAR=nb?nf/nb:0;
   if(typeof desenharParedesFalsas==='function')desenharParedesFalsas(Z,W,H);
   if(trabalhar)pedirPintura(x0,y0,x1,y1)}
 /* blurred dark silhouettes in front of the characters, and grass in front of their feet (drawn on .fx, after them) */
@@ -143,7 +156,7 @@ function desenharMinimapa(px,py,reg){if(!mic||!mini.clientWidth)return;const D=M
 
 
 /* ---------- particles ---------- */
-const fx=document.getElementById('fx'),fc=fx.getContext('2d');let FW=0,FH=0,FD=1;
+const fx=document.getElementById('fx'),fc=fx.getContext('2d');afinarTraco(fc);let FW=0,FH=0,FD=1;
 const sprites={};function sprite(col){if(sprites[col])return sprites[col];const s=document.createElement('canvas');s.width=s.height=64;const x=s.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,rgba(col,1));g.addColorStop(.18,rgba(col,.7));g.addColorStop(.45,rgba(col,.18));g.addColorStop(1,rgba(col,0));x.fillStyle=g;x.fillRect(0,0,64,64);return sprites[col]=s}
 const R=Math.random;
 const FX={

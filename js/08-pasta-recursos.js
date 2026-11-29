@@ -64,12 +64,21 @@ async function loadCustomEnemies(note){const js=await probeJSON('inimigos/inimig
 async function frameFromBlob(blob){const img=await blobImg(blob),W=img.width,H=img.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
   const d=x.getImageData(0,0,W,H).data;let t=H,b=-1,l=W,r=-1,st=H,sb=-1,sl=W,sr=-1;for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const a=d[(y*W+xx)*4+3];if(a>16){if(y<t)t=y;if(y>b)b=y;if(xx<l)l=xx;if(xx>r)r=xx;if(a>128){if(y<st)st=y;if(y>sb)sb=y;if(xx<sl)sl=xx;if(xx>sr)sr=xx}}}
   if(b<0)return null;const yA=b-Math.max(1,Math.round((b-t+1)*.2));let sx=0,n=0;for(let y=yA;y<=b;y++)for(let xx=l;xx<=r;xx++)if(d[(y*W+xx)*4+3]>16){sx+=xx;n++}
-  const fx=n?sx/n+.5:(l+r+1)/2;return frameOf({img,sw:W,sh:H,tw:W,th:H,w:W,h:H,px:fx/W,py:(b+1)/H,cx:(l+r+1)/2/W,cy:(t+b+1)/2/H,oh:b-t+1,ow:r-l+1,solido:sb<0?null:[sl/W,st/H,(sr+1)/W,(sb+1)/H]})}
+  /* o miolo: a parte cheia do desenho. Colunas e linhas com pouca tinta (rastros de investida, arcos de golpe, fios, lâminas finas)
+     ficam de fora; é o corpo de verdade, usado para "leva golpe" e para cortar o rastro de quem machuca (js/08c-chefes.js) */
+  let nucleo=null;if(sb>=0){const cw=sr-sl+1,ch=sb-st+1,col=new Uint32Array(cw),row=new Uint32Array(ch);for(let y=st;y<=sb;y++)for(let xx=sl;xx<=sr;xx++)if(d[(y*W+xx)*4+3]>128)col[xx-sl]++;
+    let mc=0;for(const v of col)if(v>mc)mc=v;let c0=0,c1=cw-1;while(c0<cw-1&&col[c0]<mc*.22)c0++;while(c1>c0&&col[c1]<mc*.22)c1--;
+    for(let y=st;y<=sb;y++)for(let xx=sl+c0;xx<=sl+c1;xx++)if(d[(y*W+xx)*4+3]>128)row[y-st]++;
+    let mr=0;for(const v of row)if(v>mr)mr=v;let r0=0,r1=ch-1;while(r0<ch-1&&row[r0]<mr*.18)r0++;while(r1>r0&&row[r1]<mr*.18)r1--;
+    nucleo=[(sl+c0)/W,(st+r0)/H,(sl+c1+1)/W,(st+r1+1)/H]}
+  const fx=n?sx/n+.5:(l+r+1)/2;return frameOf({img,sw:W,sh:H,tw:W,th:H,w:W,h:H,px:fx/W,py:(b+1)/H,cx:(l+r+1)/2/W,cy:(t+b+1)/2/H,oh:b-t+1,ow:r-l+1,solido:sb<0?null:[sl/W,st/H,(sr+1)/W,(sb+1)/H],nucleo})}
 /* counts the non-empty frames in each row of a sprite sheet */
 function sheetScan(img,fw,fh){try{const W=img.width,H=img.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
   const d=x.getImageData(0,0,W,H).data,cols=Math.max(1,Math.floor(W/fw)),rows=Math.max(1,Math.floor(H/fh)),out=[];
   for(let r=0;r<rows;r++){let last=-1;for(let k=0;k<cols;k++){let f=false;for(let yy=r*fh;yy<Math.min(H,(r+1)*fh)&&!f;yy+=2)for(let xx=k*fw;xx<Math.min(W,(k+1)*fw);xx+=2)if(d[(yy*W+xx)*4+3]>8){f=true;break}if(f)last=k}out.push(last+1)}return out}catch(e){return null}}
 let FOLDER_FOUND=false,INDEX=null;
+/* o andamento da carga (a barra do aviso "Preparando o viajante…", js/07-interface.js) */
+const CARGA={feitos:0,total:0,pronto:false};
 async function loadFolder(){const note=(grupo,arquivo,ok,nota)=>FOLDER.push({grupo,arquivo,ok,nota}),jobs=[];
   FOLDER_FOUND=!!(await grab('LEIA-ME.md'));if(!FOLDER_FOUND){renderFolderStatus();return}
   INDEX=await probeJSON('indice.json');if(INDEX&&Array.isArray(INDEX.arquivos)){INDEX_SET=new Set(INDEX.arquivos);note('Índice','indice.json',true,INDEX.arquivos.length+' arquivos listados')}else{INDEX=null;note('Índice','indice.json',null,'sem índice: o site procura só arquivos numerados (1.png, 2.png…)')}
@@ -122,6 +131,7 @@ async function loadFolder(){const note=(grupo,arquivo,ok,nota)=>FOLDER.push({gru
   if(typeof carregarFichasMoradores==='function')jobs.push(carregarFichasMoradores());
   if(typeof carregarBancos==='function')jobs.push(carregarBancos());
   jobs.push(carregarHud(note));
+  CARGA.total=jobs.length+1;CARGA.feitos=1;for(const j of jobs)Promise.resolve(j).then(()=>{CARGA.feitos++},()=>{CARGA.feitos++});
   await Promise.all(jobs);
   carregarSonsPasta(note).then(()=>renderFolderStatus());
   redistribuirInimigos();
@@ -194,10 +204,10 @@ async function capasDasMusicas(pasta,note){if(!INDEX)return;const imgs=INDEX.arq
    (hero_jump.wav…) em qualquer subpasta de sons/; sons/sons.json troca qualquer um: { "pulo": "personagem/hero_jump.wav" }.
    Os que terminam em _loop… tocam em laço (passos correndo, deslizar na parede, queda longa). */
 const SOM_PADRAO={pulo:['hero_jump'],salto_duplo:['hero_wings'],pouso:['hero_land_soft'],pouso_forte:['hero_land_hard'],avanco:['hero_dash'],nevoa:['hero_shade_dash_1','hero_shade_dash_2'],
-  dano:['hero_damage'],morte:['hero_death_v2','hero_death_extra_details'],salto_parede:['hero_wall_jump'],faisca:['hero_fireball'],clarao:['hero_scream_spell'],queda:['hero_quake_spell_dash'],
+  dano:['hero_damage'],morte:['hero_death_v2','hero_death_extra_details'],salto_parede:['hero_wall_jump'],faisca:['hero_fireball'],clarao:['hero_scream_spell'],queda:['hero_quake_spell_dash'],queda_prep:['hero_quake_spell_prepare'],
   queda_impacto:['hero_quake_spell_impact'],corrida_carga:['hero_super_dash_charge'],corrida_disparo:['hero_super_dash_burst'],bloqueio:['hero_parry'],espada:['hero_unsheath'],
   loop_passos:['hero_run_footsteps_stone'],loop_passos_grama:['hero_run_footsteps_grass'],loop_passos_metal:['hero_run_footsteps_metal'],loop_parede:['hero_wall_slide'],loop_queda:['hero_falling'],loop_corrida:['hero_super_dash_loop']};
-const SOM_NOME={pulo:'pulo',salto_duplo:'salto duplo',pouso:'pouso',pouso_forte:'pouso de longe',avanco:'avanço',nevoa:'passo de névoa',dano:'dano',morte:'morte',salto_parede:'salto na parede',faisca:'faísca',clarao:'clarão',queda:'queda',
+const SOM_NOME={pulo:'pulo',salto_duplo:'salto duplo',pouso:'pouso',pouso_forte:'pouso de longe',avanco:'avanço',nevoa:'passo de névoa',dano:'dano',morte:'morte',salto_parede:'salto na parede',faisca:'faísca',clarao:'clarão',queda:'queda',queda_prep:'preparo da queda',
   queda_impacto:'impacto da queda',corrida_carga:'carga da corrida',corrida_disparo:'disparo da corrida',bloqueio:'golpe no escudo',espada:'entrar no modo Jogo',loop_passos:'passos (pedra)',loop_passos_grama:'passos (grama)',loop_passos_metal:'passos (metal)',
   loop_parede:'deslizar na parede',loop_queda:'queda longa',loop_corrida:'corrida de cristal'};
 const EVENTOS_INIMIGO=['alerta','ataque','tiro','laser','dano','bloqueio','morte','explosao','surgir','sumir','pulo','pouso','passo','asa','nuvem','esporo','pancada'];
@@ -222,21 +232,23 @@ function renderFolderStatus(){const ul=$('folderList');if(!ul)return;ul.innerHTM
 function preferRegionTrack(){const k=faixaDaArea(Math.max(0,lastIdx));if(SET.follow&&k>=0&&!MUS.playing&&MUS.idx!==k){MUS.idx=k;MUS.pos=0;uiPlayer()}}
 
 
-/* magia: fere as criaturas dentro da área (o escudo não segura; a concha fechada e quem está escondido, sim) */
-function magiaEm(dentro){if(typeof magiaChefes==='function')magiaChefes(dentro);for(const list of ENEMIES)for(const e of list){if(!e.vis||e.dead>0||e.k==='jelly'||e.esconde)continue;const b=enemyBox(e);if(!dentro(b))continue;
-  const r=ferirInimigo(e,2,{tipo:'magia',dir:PL.face,x:PL.x});if(r==='nada')continue;if(r==='bloqueio'){sfx('bloqueio',.7);continue}
-  spawnFx('efeito_acerto',b.x,b.y,PL.face);if(r==='morte'){sfx('inimigo_morre');if(!e.temp)dropFrags(b.x,b.y,4)}}}
+/* magia: fere as criaturas dentro da área (o escudo não segura; a concha fechada e quem está escondido, sim).
+   "ja": quem já levou este golpe de magia (o projétil atravessa e acerta cada criatura uma vez só) */
+function magiaEm(dentro,ja,de){if(typeof magiaChefes==='function')magiaChefes(dentro,ja);for(const list of ENEMIES)for(const e of list){if(!e.vis||e.dead>0||e.k==='jelly'||e.esconde||(ja&&ja.has(e)))continue;const b=enemyBox(e);if(!dentro(b))continue;
+  if(ja)ja.add(e);const r=ferirInimigo(e,2,{tipo:'magia',dir:PL.face,x:de!=null?de:PL.x});if(r==='nada')continue;if(r==='bloqueio'){sfx('bloqueio',.7);continue}
+  spawnFx('efeito_acerto',b.x,b.y,PL.face);sfx('acerto',.8);if(r==='morte'){sfx('inimigo_morre');if(!e.temp)dropFrags(b.x,b.y,4)}}}
 const PODER_ACAO={
+  /* para frente: um espírito de tinta e luz sai da mão, voa reto e atravessa as criaturas (js/08b-poderes.js) */
   faisca(){
-    PL.spellKind='lancar';PL.spellT=.45;heroAnimName='';
+    PL.spellKind='lancar';PL.spellT=.42;heroAnimName='';
     spawnFx('efeito_faisca',PL.x+PL.face*44*K,PL.y-34*K,PL.face);
+    lancarMagia();
     sfx(ASSETS.sfx.faisca?'faisca':'golpe');
-    magiaEm(b=>Math.sign(b.x-PL.x)===PL.face&&Math.abs(b.x-PL.x)<260*K&&Math.abs(b.y-(PL.y-32*K))<54*K);
   },
+  /* para baixo: um instante encolhido no ar, desce reto até o chão e explode dos dois lados (js/04-jogo.js e js/08b-poderes.js) */
   queda(){
-    PL.spellKind='mergulho';PL.spellT=.55;PL.vy=1100*K;PL.inv=.6;heroAnimName='';
-    spawnFx('efeito_mergulho',PL.x,PL.y-16*K,PL.face);
-    sfx(ASSETS.sfx.queda?'queda':'avanco');PL.quedaSom=true;
+    PL.spellKind='mergulho';PL.spellT=9;PL.mergulho={fase:'prep',t:0,noChao:!!PL.on};PL.vx=0;PL.vy=0;PL.dash=0;PL.atk=0;heroAnimName='';
+    sfx(ASSETS.sfx.queda_prep?'queda_prep':'avanco',.8);
   },
   clarao(){
     PL.spellKind='clarao';PL.spellT=.45;heroAnimName='';

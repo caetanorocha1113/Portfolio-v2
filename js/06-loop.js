@@ -27,6 +27,7 @@ function frame(now){
   fc.globalAlpha=1;fc.globalCompositeOperation='source-over';
   protegido('personagens',drawGame);fc.globalAlpha=1;fc.globalCompositeOperation='source-over';
   protegido('HUD',()=>hudDesenhar(dt));
+  protegido('carregando',()=>{if(typeof CARREGA!=='undefined')CARREGA.quadro()});
   protegido('som',()=>{musicaJogo(dt);sonsDoPersonagem()});
   if((miniT+=dt)>.12){miniT=0;protegido('minimapa',()=>desenharMinimapa(MODE==='play'?PL.x:L.x,hy,cur))}}
 

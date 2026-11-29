@@ -117,22 +117,25 @@ function caixaAtor(a){const e=(a.b.def&&+a.b.def.escala)||1;return{x:a.x+(a.dx||
 /* a caixa pelo desenho: o retângulo da parte sólida do quadro que está na tela (com a âncora, o lado e o giro do ator).
    "corpo" (leva golpe) fica quase do tamanho do desenho; "dano" (machuca ao encostar) é menor, para ser justo.
    Sem o desenho, vale a caixa fixa de cada golpe (hw, hh) */
-function caixaQuadro(a,fx,fy){const b=a.b,A=b.spr&&b.spr.anims[a.papel];if(!A||!A.frames.length)return null;
+function caixaQuadro(a,fx,fy,modo){const b=a.b,A=b.spr&&b.spr.anims[a.papel];if(!A||!A.frames.length)return null;
   const n=A.frames.length,t=relogioDe(a)-a.papelT0,once=A.loop===false||(A.loop==null&&ANIM_ONCE[a.papel]),i=once?Math.min(n-1,Math.floor(t*A.fps)):Math.floor(t*A.fps)%n,f=A.frames[Math.max(0,i)];if(!f||!f.solido)return null;
   const cfg=b.spr.cfg||{},s=unidadePx()*(+b.def.escala||1)*(+cfg.scale||1),centro=a.centro,px=centro&&!f.pivot?(f.cx??.5):f.px,py=centro&&!f.pivot?(f.cy??.5):f.py,sx=(a.face||1)*((A.flip??cfg.flip)?-1:1)*s;
-  const [l,tt,r,bb]=f.solido,x0=(l-px)*f.w,x1=(r-px)*f.w,y0=(tt-py)*f.h,y1=(bb-py)*f.h;
-  let X0=Math.min(sx*x0,sx*x1),X1=Math.max(sx*x0,sx*x1),Y0=s*y0,Y1=s*y1;
-  if(a.rot){const c=Math.cos(a.rot),sn=Math.sin(a.rot),P=[[X0,Y0],[X1,Y0],[X0,Y1],[X1,Y1]].map(([u,v])=>[u*c-v*sn,u*sn+v*c]);X0=Math.min(...P.map(p=>p[0]));X1=Math.max(...P.map(p=>p[0]));Y0=Math.min(...P.map(p=>p[1]));Y1=Math.max(...P.map(p=>p[1]))}
+  const ret=q=>{const[l,tt,r,bb]=q,x0=(l-px)*f.w,x1=(r-px)*f.w,y0=(tt-py)*f.h,y1=(bb-py)*f.h;let X0=Math.min(sx*x0,sx*x1),X1=Math.max(sx*x0,sx*x1),Y0=s*y0,Y1=s*y1;
+    if(a.rot){const c=Math.cos(a.rot),sn=Math.sin(a.rot),P=[[X0,Y0],[X1,Y0],[X0,Y1],[X1,Y1]].map(([u,v])=>[u*c-v*sn,u*sn+v*c]);X0=Math.min(...P.map(p=>p[0]));X1=Math.max(...P.map(p=>p[0]));Y0=Math.min(...P.map(p=>p[1]));Y1=Math.max(...P.map(p=>p[1]))}
+    return[X0,X1,Y0,Y1]};
+  /* corpo: só o miolo do desenho (sem rastro nem arco do golpe). dano: o desenho todo, menos o que fica atrás do miolo (o rastro não machuca) */
+  let[X0,X1,Y0,Y1]=ret(modo==='corpo'&&f.nucleo?f.nucleo:f.solido);
+  if(modo==='dano'&&f.nucleo){const[N0,N1]=ret(f.nucleo);if((a.face||1)>0)X0=Math.max(X0,N0);else X1=Math.min(X1,N1)}
   return{x:a.x+(X0+X1)/2,y:a.y+(Y0+Y1)/2,hw:(X1-X0)/2*fx,hh:(Y1-Y0)/2*fy}}
-const caixaCorpo=a=>caixaQuadro(a,.9,.92)||caixaAtor(a);
-const caixaDano=a=>caixaQuadro(a,.68,.78)||caixaAtor(a);
+const caixaCorpo=a=>caixaQuadro(a,1,1,'corpo')||caixaAtor(a);
+const caixaDano=a=>caixaQuadro(a,.74,.8,'dano')||caixaAtor(a);
 /* ver as caixas (painel do criador): verde = leva golpe, vermelho = machuca, azul = o viajante e o golpe dele */
 let VER_CAIXAS=false;
 function desenharCaixas(){const c=fc,ret=(b,cor,tr)=>{c.strokeStyle=cor;c.lineWidth=2;c.globalAlpha=1;c.strokeRect(b.x-b.hw,b.y-b.hh,b.hw*2,b.hh*2);if(tr){c.globalAlpha=.12;c.fillStyle=cor;c.fillRect(b.x-b.hw,b.y-b.hh,b.hw*2,b.hh*2);c.globalAlpha=1}};
   c.save();ret({x:PL.x,y:PL.y-40,hw:13,hh:40},'#6fb7ff',true);
   for(const list of ENEMIES)for(const e of list){if(!e.vis||e.dead>0)continue;ret(enemyBox(e),'#ff5b5b')}
   for(const b of CHEFES){if(b.estado!=='luta')continue;for(const a of b.atores){if(!a.vis)continue;if(a.vulneravel)ret(caixaCorpo(a),'#5bff8f');if(a.dano)ret(caixaDano(a),'#ff5b5b',true)}}
-  for(const s of TIROS_CHEFE){c.strokeStyle='#ffb15b';c.lineWidth=2;c.beginPath();c.arc(s.x,s.y,s.r||16,0,TAU);c.stroke()}
+  for(const s of TIROS_CHEFE){c.strokeStyle='#ffb15b';c.lineWidth=2;c.beginPath();if(s.rx)c.ellipse(s.x,s.y,s.rx,s.ry,0,0,TAU);else c.arc(s.x,s.y,s.r||16,0,TAU);c.stroke()}
   for(const s of shots){c.strokeStyle='#ffb15b';c.lineWidth=2;c.beginPath();c.arc(s.x,s.y,s.r||14,0,TAU);c.stroke()}
   c.restore()}
 const caixaPL=()=>({x:PL.x,y:PL.y-40,hw:13,hh:40});
@@ -176,7 +179,7 @@ function atualizarTirosChefe(dt){const P=caixaPL(),jog=MODE==='play'&&PL.dead<=0
       else if(s.tipo==='onda')toca=Math.abs(PL.x-s.x)<s.r+11&&PL.on&&Math.abs(PL.y-b.piso)<40;
       else if(s.tipo==='agulha')toca=Math.abs(PL.y-40-s.y)<34&&(PL.x-s.dono.x)*s.dir>0&&Math.abs(PL.x-s.dono.x)<Math.abs(s.x-s.dono.x)+20;
       else if(s.tipo==='bolha')toca=Math.hypot(PL.x-s.x,PL.y-40-s.y)<s.r;
-      else toca=Math.abs(PL.x-cx)<r+11&&Math.abs(PL.y-40-cy)<r+34;
+      else toca=Math.abs(PL.x-cx)<(s.rx||r)+11&&Math.abs(PL.y-40-cy)<(s.ry||r)+34;
       if(toca){hurtPlayer({x:s.x});if(s.tipo==='orbe'||s.tipo==='morcego'||s.tipo==='bola'){s.fase='fim';TIROS_CHEFE.splice(k,1);if(s.tipo==='orbe')efeito(b,'orbe_fim',s.x,s.y);burst(s.x,s.y,s.cor||'#ff9a7a',10,200)}}}}}
 /* golpe da espada nos projéteis que quebram (orbes, farpas) */
 function quebrarTirosChefe(box){let hit=false;for(let k=TIROS_CHEFE.length-1;k>=0;k--){const s=TIROS_CHEFE[k];if(!s.quebra||s.fase==='fim')continue;
@@ -197,8 +200,8 @@ function golpearChefes(box,d,f){let hit=false;
       PL.luz=Math.min(LUZ_MAX,PL.luz+LUZ_POR_ACERTO);if(!spawnFx('efeito_acerto',c.x,c.y,f))burst(c.x,c.y,'#ffffff',14,240);sfx('acerto')}}}
   if(quebrarTirosChefe(box))hit=true;
   return hit}
-function magiaChefes(dentro){for(const b of CHEFES){if(b.estado!=='luta')continue;for(const a of b.atores){if(!a.vis||!a.vulneravel)continue;const c=caixaCorpo(a);if(!dentro(c))continue;
-  const r=ferirAtor(a,2,{tipo:'magia',dir:PL.face});if(r==='acerto'||r==='morte')spawnFx('efeito_acerto',c.x,c.y,PL.face)}}}
+function magiaChefes(dentro,ja){for(const b of CHEFES){if(b.estado!=='luta')continue;for(const a of b.atores){if(!a.vis||!a.vulneravel||(ja&&ja.has(a)))continue;const c=caixaCorpo(a);if(!dentro(c))continue;
+  if(ja)ja.add(a);const r=ferirAtor(a,2,{tipo:'magia',dir:PL.face});if(r!=='nada')sfx('acerto',.8);if(r==='acerto'||r==='morte')spawnFx('efeito_acerto',c.x,c.y,PL.face)}}}
 function contatoChefes(){if(PL.inv>0||PL.dash>0||PL.dead>0)return;const P=caixaPL();
   for(const b of CHEFES){if(b.estado!=='luta')continue;for(const a of b.atores){if(!a.vis||!a.dano)continue;const c=caixaDano(a);
     if(tocam(c,P)){hurtPlayer(a);return}
@@ -210,7 +213,7 @@ function comecarLuta(b){const L=LUTAS[b.def.luta];if(!L)return;chefeLutando=b;b.
   /* morrer na arena devolve o viajante ao banco da antessala, antes da entrada */
   if(b.banco&&typeof marcarBanco==='function')marcarBanco(b.banco,false);
   L.montar(b,true);b.maxHp=hpTotal(b);b.hp=b.maxHp;
-  b.faixa=faixaDoChefe(b);
+  b.faixa=faixaDoChefe(b);b.faixa2=faixaDoChefe(b,'musica_fase2');
   mostrarTituloChefe(b);barraChefe(b,true);
   L.comecar(b)}
 function encerrarLuta(b){if(chefeLutando===b)chefeLutando=null;TIROS_CHEFE.length=0;b.q.fechado=false;esconderBarraChefe();
@@ -229,7 +232,7 @@ function poderesDaArea(b){const j=b.area&&b.area.jogo||{};return[].concat(j.pode
 /* poderes ganhos: os das terras cujo Guardião caiu (ou cuja passagem abriu sem Guardião) */
 function poderGanho(id){for(const b of CHEFES)if((b.estado==='vencido'||b.q.aberto)&&poderesDaArea(b).includes(id))return true;return false}
 function guardiaoDoPoder(id){return CHEFES.find(b=>poderesDaArea(b).includes(id))||null}
-function faixaDoChefe(b){const q=String(b.def.musica||'').toLowerCase().replace(/\.(mp3|ogg|m4a)$/,'').trim();if(!q||!MUS.list.length)return-1;
+function faixaDoChefe(b,campo){const q=String(b.def[campo||'musica']||'').toLowerCase().replace(/\.(mp3|ogg|m4a)$/,'').trim();if(!q||!MUS.list.length)return-1;
   return MUS.list.findIndex(t=>!t.builtin&&(t.base===q||t.nome===q||(t.nome||'').startsWith(q.replace(/^\d+\s*/,''))))}
 
 /* ---------- interface: nome do Guardião, barra de vida e o cartão da vitória ---------- */
@@ -320,7 +323,8 @@ function desenharTirosChefe(){const s0=unidadePx();
     else if(s.tipo==='farpa')nome=s.fase==='quebra'?'farpa_quebra':'farpa';
     else if(s.tipo==='bolha')nome='bola';
     if(!nome||!b.spr.anims[nome])continue;
-    const pe=s.tipo==='espinho';drawSprite(fc,b.spr,nome,t,s.x,pe?b.piso+4:s.y,face,h,0,!pe)}
+    const pe=s.tipo==='espinho';if(s.rot&&s.tipo==='efeito'){fc.save();fc.translate(s.x,s.y);fc.rotate(s.rot);drawSprite(fc,b.spr,nome,t,0,0,face,h,0,true);fc.restore()}
+    else drawSprite(fc,b.spr,nome,t,s.x,pe?b.piso+4:s.y,face,h,0,!(pe||s.pes))}
   desenharTirosTinta()}
 /* o que é desenhado a tinta: a foice dos juízes (com o rastro de giro), ondas, fogo, linha da agulha, fios das farpas */
 function desenharTirosTinta(){
@@ -392,6 +396,8 @@ function*juizParede(L){const b=L.b,S=b.sala,esq=PL.x>S.x+S.w/2,olhar=esq?1:-1,e=
   Object.assign(L,{x,y:b.piso-PORTA_A-75,centro:true,vis:true,hw:30,hh:60,dx:olhar*50*e,vulneravel:true});L.face=olhar;sfxChefe(b,'chegada_parede',1,L.x,L.y);
   yield* tocar(L,'chegar_parede');yield* tocar(L,'pronto_parede',.25);papel(L,'arremesso');yield .18;
   const fo=tiro(b,{tipo:'foice',x0:L.x+olhar*110*e,y0:L.y+10,x:L.x+olhar*110*e,y:L.y+10,dir:olhar,alc:S.w-300,dur:2.3,rot:0,r:30,vida:2.4,dono:L});sfxChefe(b,'arremesso',1,L.x,L.y);
+  /* com os quadros do dono, a caixa é a meia-lua desenhada (larga e baixa), não um círculo pequeno no meio */
+  if(foiceDoDono(b)){const f=b.spr.anims.foice.frames.find(q=>q.solido),sc=unidadePx()*e*(+((b.spr.cfg||{}).scale)||1);if(f){fo.rx=(f.solido[2]-f.solido[0])*f.w*sc*.38;fo.ry=(f.solido[3]-f.solido[1])*f.h*sc*.4}}
   yield Math.max(.05,durPapel(L,'arremesso')-.18);
   /* espera a foice voltar para a mão e só então sai */
   yield a=>!TIROS_CHEFE.includes(fo);L.vulneravel=false;sfxChefe(b,'salto_parede',.8,L.x,L.y);yield* tocar(L,'sair_parede');L.dx=0}
@@ -445,25 +451,29 @@ function*trupeLuta(G){const b=G.b;let n=0;const limites=[.66,.33];
   while(G.hp>0){if(limites.length&&G.hp<=G.maxHp*limites[0]){limites.shift();yield* trupeBalao(G)}
     const k=n++%4;if(k===0)yield* trupeAr(G);else if(k===1)yield* trupeCorte(G);else if(k===2)yield* trupeMorcegos(G);else yield* trupeEspinhos(G);
     yield .42}}
-function*trupeSumir(G){if(!G.vis)return;G.vulneravel=false;G.dano=false;G.mover=null;papel(G,'sumir');sfxChefe(G.b,'sumir',.8,G.x,G.y-100);yield durPapel(G,'sumir');G.vis=false;G.rot=0}
-function*trupeSurgir(G){G.vis=true;G.alfa=1;papel(G,'surgir');sfxChefe(G.b,'surgir',.8,G.x,G.y-100);yield durPapel(G,'surgir');G.vulneravel=true}
+function*trupeSumir(G){if(!G.vis)return;G.vulneravel=false;G.dano=false;G.mover=null;G.arma=0;papel(G,'sumir');sfxChefe(G.b,'sumir',.8,G.x,G.y-100);trupeFumaca(G);yield durPapel(G,'sumir');G.vis=false;G.rot=0}
+/* fumaça escura e brasas no lugar de onde ele some ou aparece */
+function trupeFumaca(G){const y=G.centro?G.y:G.y-100;burst(G.x,y,'#1a0f14',14,200);burst(G.x,y,'#e2433f',9,260)}
+function*trupeSurgir(G){G.vis=true;G.alfa=1;papel(G,'surgir');sfxChefe(G.b,'surgir',.8,G.x,G.y-100);trupeFumaca(G);yield durPapel(G,'surgir');G.vulneravel=true}
 function*trupeAr(G){const b=G.b,S=b.sala,lado=Math.random()<.5?-1:1,x0=clamp(PL.x+lado*400,S.x+170,S.x+S.w-170);
   yield* trupeSumir(G);Object.assign(G,{x:x0,y:b.piso-440,centro:true,hw:40,hh:40});mirar(G);yield* trupeSurgir(G);
   yield* tocar(G,'preparar_ar',.3);const tx=clamp(PL.x,S.x+120,S.x+S.w-120),ty=b.piso-40,dx=tx-G.x,dy=ty-G.y,d=Math.hypot(dx,dy)||1,v=1750;
   papel(G,'ar');G.dano=true;G.rot=Math.atan2(dy,dx)-(G.face>0?0:Math.PI);sfxChefe(b,'ataque',1,G.x,G.y);
+  if(b.spr&&b.spr.anims.efeito_ar)efeito(b,'efeito_ar',G.x,G.y,{centro:true,face:G.face,rot:G.rot});
   G.mover=(a,dt)=>{a.x+=dx/d*v*dt;a.y+=dy/d*v*dt;if(a.y>=b.piso-40){a.y=b.piso;a.centro=false;a.rot=0;a.mover=null}};yield jaParou;
-  poeira(G.x,b.piso,10);papel(G,'chao');G.hw=60;G.hh=40;let corrido=0;
+  poeira(G.x,b.piso,10);tremer(.12,4);papel(G,'chao');G.hw=60;G.hh=40;let corrido=0;
+  if(b.spr&&b.spr.anims.efeito_chao)efeito(b,'efeito_chao',G.x-G.face*60,b.piso,{face:G.face,pes:true});
   G.mover=(a,dt)=>{const s=a.face*1250*dt;a.x=clamp(a.x+s,S.x+110,S.x+S.w-110);corrido+=Math.abs(s);a.y=chaoArena(b,a.x);if(corrido>520||a.x<=S.x+110||a.x>=S.x+S.w-110)a.mover=null};
   yield jaParou;G.dano=false;G.hw=34;G.hh=100;yield* tocar(G,'preparar_chao',.25)}
 function*trupeCorte(G){const b=G.b,S=b.sala,x0=clamp(PL.x+(PL.x>S.x+S.w/2?-1:1)*300,S.x+160,S.x+S.w-160);
   yield* trupeSumir(G);Object.assign(G,{x:x0,y:chaoArena(b,x0),centro:false,hw:34,hh:100});mirar(G);yield* trupeSurgir(G);
-  yield* tocar(G,'preparar_corte',.36);papel(G,'corte');G.dano=true;G.arma=130;sfxChefe(b,'ataque',1,G.x,G.y-60);
+  yield* tocar(G,'preparar_corte',.4);papel(G,'corte');G.dano=true;G.arma=0;sfxChefe(b,'ataque',1,G.x,G.y-60);
   G.mover=(a,dt)=>{a.x=clamp(a.x+a.face*560*dt,S.x+100,S.x+S.w-100);a.y=chaoArena(b,a.x)};yield Math.max(.4,durPapel(G,'corte'));G.mover=null;G.arma=0;G.dano=false;
-  yield* tocar(G,'fim_corte',.12);yield* tocar(G,'preparar_gancho',.2);papel(G,'gancho');G.dano=true;G.vy=-1500;sfxChefe(b,'ataque',1,G.x,G.y-60);
+  yield* tocar(G,'fim_corte',.12);yield* tocar(G,'preparar_gancho',.2);papel(G,'gancho');G.dano=true;G.vy=-1300;sfxChefe(b,'ataque',1,G.x,G.y-60);
   G.mover=(a,dt)=>{a.vy+=2700*dt;a.y+=a.vy*dt;a.x=clamp(a.x+a.face*180*dt,S.x+100,S.x+S.w-100);if(a.vy>=0)a.mover=null};yield jaParou;
   for(let i=0;i<4;i++)tiro(b,{tipo:'chama',x:G.x,y:G.y-80,vx:(i-1.5)*190,vy:-380,vida:2.4,r:12,cor:'#ff6b52'});
   G.dano=false;papel(G,'fim_gancho');yield .3;yield* trupeSumir(G)}
-function*trupeMorcegos(G){const b=G.b,S=b.sala,lado=PL.x>S.x+S.w/2?-1:1,x0=lado>0?S.x+190:S.x+S.w-190;
+function*trupeMorcegos(G){const b=G.b,S=b.sala,lado=PL.x>S.x+S.w/2?-1:1,x0=lado>0?S.x+270:S.x+S.w-270;
   yield* trupeSumir(G);Object.assign(G,{x:x0,y:chaoArena(b,x0),centro:false,hw:34,hh:100});G.face=lado;yield* trupeSurgir(G);
   yield* tocar(G,'preparar_magia',.3);
   for(const alt of[118,36,118]){papel(G,'magia');tiro(b,{tipo:'morcego',x:G.x+G.face*70,y:b.piso-alt,vx:G.face*640,vy:0,vida:3,r:26,cor:'#ff6b52'});sfxChefe(b,'tiro',1,G.x,G.y-60);yield .55}
@@ -482,28 +492,33 @@ LUTAS.ninhada={
   montar(b,luta){const x=b.meio+b.dir*120,Z=novoAtor(b,{x,y:chaoArena(b,x),face:-b.dir,hw:72,hh:56,hp:+b.def.vida||24,lutador:true});Z.maxHp=Z.hp;b.atores=[Z];
     if(b.estado==='vencido'){papel(Z,'estourar');Z.papelT0=-99;return}papel(Z,'dormir')},
   comecar(b){const Z=b.atores[0];roteiro(Z,(function*(){yield .9;Z.vulneravel=true;yield* tocar(Z,'acordar');sfxChefe(b,'alerta',1.2,Z.x,Z.y-60);
-    papel(Z,'voar');Z.centro=true;Z.y-=70;Z.dano=true;Z.mover=(a,dt)=>{a.y=Math.max(b.piso-330,a.y-420*dt);if(a.y<=b.piso-330)a.mover=null};yield jaParou;roteiro(Z,ninhadaLuta(Z))})())},
+    papel(Z,'voar');Z.centro=true;Z.y-=70;Z.dano=true;const alto=()=>b.piso-Math.max(330,meiaZ(Z).hh+230);Z.mover=(a,dt)=>{a.y=Math.max(alto(),a.y-420*dt);if(a.y<=alto())a.mover=null};yield jaParou;roteiro(Z,ninhadaLuta(Z))})())},
   cair(b){const Z=b.atores[0];roteiro(Z,(function*(){Z.mover=null;Z.dano=false;papel(Z,'cair');Z.vy=0;
-    Z.mover=(a,dt)=>{a.vy+=1900*dt;a.y+=a.vy*dt;if(a.y>=b.piso-60){a.y=chaoArena(b,a.x);a.centro=false;a.mover=null}};yield jaParou;tremer(.35,8);poeira(Z.x,b.piso,16);
+    const m=meiaZ(Z);Z.mover=(a,dt)=>{a.vy+=1900*dt;a.y+=a.vy*dt;if(a.y>=b.piso-m.hh){a.y=chaoArena(b,a.x);a.centro=false;a.mover=null}};yield jaParou;tremer(.35,8);poeira(Z.x,b.piso,16);
     yield* tocar(Z,'tremer',1.1);yield* tocar(Z,'borbulhar',.9);yield* tocar(Z,'estourar');sfxChefe(b,'estouro',1.2,Z.x,Z.y-40);
     soltarFilhotes(b,4,Z.x,Z.y-60);yield 1;yield a=>!ENEMIES[b.reg].some(e=>e.filhoteDe===b&&e.dead<=0)||b.t>40;vencerChefe(b)})())}};
+/* metade da altura e da largura do corpo dela agora (cresce com a "escala" do chefes.json): os limites de chão, teto e paredes acompanham */
+const meiaZ=Z=>{const c=caixaCorpo(Z);return{hh:Math.max(40,c.hh),hw:Math.max(50,c.hw)}};
+function impactoZ(Z,x,y,forte){tremer(forte?.32:.2,forte?10:6);burst(x,y,'#cfd8b0',forte?16:9,forte?300:200);burst(x,y,'#3f6b3a',forte?10:6,240);sfxChefe(Z.b,'pancada',forte?1.1:.9,x,y)}
 function*ninhadaLuta(Z){const b=Z.b;let n=0;Z.dano=true;
   while(Z.hp>0){if(b.fase===1&&Z.hp<=Z.maxHp*.5)b.fase=2;
     const k=n++%3;if(k<2)yield* ninhadaInvestida(Z);else yield* ninhadaPancadas(Z);
     if(b.fase===2&&n%3===2)soltarFilhotes(b,2,Z.x,Z.y);
     yield* ninhadaPairar(Z,b.fase===2?.55:.95)}}
 function*ninhadaPairar(Z,t){const b=Z.b,S=b.sala;papel(Z,'voar');
-  Z.mover=(a,dt)=>{const tx=clamp(PL.x+(a.x>PL.x?240:-240),S.x+150,S.x+S.w-150),ty=b.piso-330+Math.sin(T*2.2)*22;a.x+=(tx-a.x)*Math.min(1,dt*1.6);a.y+=(ty-a.y)*Math.min(1,dt*2);mirar(a)};
+  const m=meiaZ(Z);Z.mover=(a,dt)=>{const tx=clamp(PL.x+(a.x>PL.x?1:-1)*(240+m.hw),S.x+m.hw+40,S.x+S.w-m.hw-40),ty=b.piso-Math.max(330,m.hh+230)+Math.sin(T*2.2)*22;a.x+=(tx-a.x)*Math.min(1,dt*1.6);a.y+=(ty-a.y)*Math.min(1,dt*2);mirar(a)};
   yield t;Z.mover=null}
 function*ninhadaInvestida(Z){const b=Z.b,S=b.sala;mirar(Z);yield* tocar(Z,'preparar_investida',.44);
   const tx=PL.x,ty=PL.y-40,dx=tx-Z.x,dy=ty-Z.y,d=Math.hypot(dx,dy)||1,v=b.fase===2?1300:1080;Z.vx=dx/d*v;Z.vy=dy/d*v;papel(Z,'investida');sfxChefe(b,'ataque',1,Z.x,Z.y);
-  Z.mover=(a,dt)=>{const nx=a.x+a.vx*dt,ny=a.y+a.vy*dt;if(nx<S.x+90||nx>S.x+S.w-90||ny>b.piso-60||ny<tetoArena(b,nx)+70){a.mover=null;return}a.x=nx;a.y=ny};
-  yield jaParou;tremer(.25,7);sfxChefe(b,'pancada',1,Z.x,Z.y);poeira(Z.x,Z.y,8);yield* tocar(Z,'fim_investida',.3)}
+  const m=meiaZ(Z);let rastro=0;
+  Z.mover=(a,dt)=>{const nx=a.x+a.vx*dt,ny=a.y+a.vy*dt;if(nx<S.x+m.hw+20||nx>S.x+S.w-m.hw-20||ny>b.piso-m.hh||ny<tetoArena(b,nx)+m.hh+10){a.mover=null;return}a.x=nx;a.y=ny;
+    if((rastro-=dt)<=0){rastro=.045;burst(a.x-Math.sign(a.vx||1)*m.hw*.7,a.y,'#d9e2c0',2,90)}};
+  yield jaParou;impactoZ(Z,Z.x+Math.sign(Z.vx||1)*m.hw*.8,Z.y,true);yield* tocar(Z,'fim_investida',.36)}
 function*ninhadaPancadas(Z){const b=Z.b,S=b.sala,dirx=PL.x>Z.x?1:-1;Z.face=dirx;papel(Z,'subir');
-  Z.mover=(a,dt)=>{const t=tetoArena(b,a.x)+80;a.y-=820*dt;if(a.y<=t){a.y=t;a.mover=null}};yield jaParou;
+  const m=meiaZ(Z);Z.mover=(a,dt)=>{const t=tetoArena(b,a.x)+m.hh+10;a.y-=820*dt;if(a.y<=t){a.y=t;a.mover=null}};yield jaParou;
   for(let i=0;i<5;i++){const desce=i%2===0;papel(Z,desce?'descer':'subir');
-    Z.mover=(a,dt)=>{a.x=clamp(a.x+dirx*300*dt,S.x+120,S.x+S.w-120);a.y+=(desce?1:-1)*1350*dt;const t=tetoArena(b,a.x)+80;if(desce&&a.y>=b.piso-70){a.y=b.piso-70;a.mover=null}else if(!desce&&a.y<=t){a.y=t;a.mover=null}};
-    yield jaParou;tremer(.18,6);sfxChefe(b,'pancada',.9,Z.x,Z.y);if(desce)poeira(Z.x,b.piso,8)}
+    Z.mover=(a,dt)=>{a.x=clamp(a.x+dirx*300*dt,S.x+m.hw+30,S.x+S.w-m.hw-30);a.y+=(desce?1:-1)*1350*dt;const t=tetoArena(b,a.x)+m.hh+10;if(desce&&a.y>=b.piso-m.hh){a.y=b.piso-m.hh;a.mover=null}else if(!desce&&a.y<=t){a.y=t;a.mover=null}};
+    yield jaParou;impactoZ(Z,Z.x,desce?b.piso-4:Z.y-m.hh,desce);if(desce)poeira(Z.x,b.piso,8)}
   yield* tocar(Z,'fim_pancada',.25)}
 /* filhotes: o inimigo do campo "filhote" (Gruzzer, do inimigos.json), quicando pela arena */
 function soltarFilhotes(b,n,x,y){const base=SPR_INIMIGO[b.def.filhote];if(!base)return;const d=base.def,lista=ENEMIES[b.reg]||(ENEMIES[b.reg]=[]);
