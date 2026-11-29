@@ -173,7 +173,7 @@
         const tipo = slug(t.tipo) === 'apresentacao' ? 'apresentação' : (TIPOS[t.tipo] ? t.tipo : 'outro');
         return { ...t, id: tid, tipo, disciplinas: disciplinasDe(t), trimestre: trimestreDe(t.trimestre),
           habilidades: limpas(t.habilidades), materiais: limpas(t.materiais), codigo: texto(t.codigo).replace(/\s+$/, ''), embed: embedDe(t.embed),
-          imagens: lista(t.imagens).map(imagemDe).filter(Boolean), links: lista(t.links).filter(l => l && (l.rotulo || l.url)), tags: lista(t.tags) };
+          imagens: lista(t.imagens).map(imagemDe).filter(Boolean), links: lista(t.links).filter(l => l && (l.url || (l.rotulo && !soMarcador(l.rotulo)))), tags: lista(t.tags) };
       });
       /* destaques primeiro, mantendo a ordem do arquivo dentro de cada grupo */
       atividades.sort((x, y) => (y.destaque ? 1 : 0) - (x.destaque ? 1 : 0));
@@ -188,7 +188,7 @@
     if (d.trajetoria && typeof d.trajetoria === 'object') {
       const t = d.trajetoria, h = t.habilidades || {};
       const temaT = TEMAS.includes(t.tema) ? t.tema : (TEMAS.includes('brejo') ? 'brejo' : livres[0]);
-      d.trajetoria = { ...t, tema: temaT, titulo_area: t.titulo_area || 'A Estrada dos Anos', anos: lista(t.anos).filter(Boolean), conquistas: lista(t.conquistas).filter(c => c && c.titulo),
+      d.trajetoria = { ...t, tema: temaT, titulo_area: t.titulo_area || 'A Estrada dos Anos', anos: lista(t.anos).filter(a => a && !soMarcador(a.titulo)), conquistas: lista(t.conquistas).filter(c => c && c.titulo),
         habilidades: { tecnicas: lista(h.tecnicas), pessoais: lista(h.pessoais) } };
     } else d.trajetoria = null;
     /* variação de cor quando um tema se repete */
@@ -758,7 +758,7 @@
   }
 
   /* ---------- motor (cenários e jogo) ---------- */
-  const MOTOR = ['js/01-base.js', 'js/02-regioes.js', 'js/02b-salas.js', 'js/02d-enfeites.js', 'js/03-cenario.js', 'js/03b-hud.js', 'js/03c-vivos.js', 'js/04-jogo.js', 'js/04c-inimigos.js', 'js/04b-segredos.js', 'js/05-audio.js', 'js/05b-sons.js', 'js/06-loop.js', 'js/07-interface.js', 'js/07b-controle.js', 'js/08-pasta-recursos.js', 'js/08b-poderes.js', 'js/08c-chefes.js', 'js/08d-moradores.js', 'js/08e-criador.js', 'js/09-inicio.js'];
+  const MOTOR = ['js/01-base.js', 'js/02-regioes.js', 'js/02b-salas.js', 'js/02d-enfeites.js', 'js/03-cenario.js', 'js/03b-hud.js', 'js/03c-vivos.js', 'js/04-jogo.js', 'js/04c-inimigos.js', 'js/04b-segredos.js', 'js/05-audio.js', 'js/05b-sons.js', 'js/06-loop.js', 'js/07-interface.js', 'js/07b-controle.js', 'js/08-pasta-recursos.js', 'js/08b-poderes.js', 'js/08c-chefes.js', 'js/08d-moradores.js', 'js/08e-criador.js', 'js/08f-roteiro.js', 'js/09-inicio.js'];
   function carregarMotor() {
     for (const src of MOTOR) {
       const s = document.createElement('script');

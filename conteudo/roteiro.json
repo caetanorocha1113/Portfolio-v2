@@ -1,0 +1,116 @@
+{
+  "titulo": "Roteiro da apresentação",
+  "banca": "01 e 02/12/2026 · 10 min de apresentação e até 5 min de perguntas",
+  "nota": "Rascunho para você falar com as suas palavras. Os trechos entre colchetes são para você completar. Este texto fica em conteudo/roteiro.json e só abre pelo painel do código secreto.",
+  "pessoal": {
+    "titulo": "Abertura e apresentação pessoal",
+    "tempo": 90,
+    "pontos": [
+      { "rotulo": "Quem sou eu", "texto": "Caetano Rocha de Oliveira, 3º ano do ensino médio integrado ao técnico em Desenvolvimento de Sistemas, no SESI-SENAI de Florianópolis." },
+      { "rotulo": "Interesses", "texto": "TI, matemática e história. Gosto de transformar lógica em interfaces visuais, juntando design e código." },
+      { "rotulo": "Valores", "texto": "[Diga os seus.] O que o portfólio já mostra: trabalho em equipe (quase tudo foi em grupo), compromisso com a comunidade (o ciclo trigonométrico doado, o Sente para os ônibus da cidade) e curiosidade." },
+      { "rotulo": "Objetivos", "texto": "Seguir carreira em programação ou em outras áreas da tecnologia." },
+      { "rotulo": "Perspectivas", "texto": "A conclusão do curso está prevista para dezembro de 2026. [Diga o próximo passo: faculdade, estágio, curso.]" },
+      { "rotulo": "O próprio portfólio", "texto": "É a 4ª versão (Canva, Google Sites, um site em HTML, CSS e JavaScript e agora este jogo): cada matéria é uma terra e cada atividade é uma página a recuperar. É o técnico na prática." }
+    ]
+  },
+  "areas": [
+    {
+      "area": "humanas", "tempo": 90,
+      "atividades": [
+        { "id": "jornal-a-grande-guerra",
+          "contexto": "Um jornal de época para analisar os meios de comunicação no começo do século XX: as reportagens sobre a Primeira Guerra Mundial foram escritas do ponto de vista da Alemanha.",
+          "aprendizagens": "Como o ponto de vista muda a forma de apresentar as notícias; o contexto político e social da Primeira Guerra.",
+          "importancia": "Aprendi a perguntar de onde uma notícia fala, o que volta na redação sobre leitura crítica." },
+        { "id": "guerra-fria-superpotencias",
+          "contexto": "Em dupla, uma apresentação no Canva sobre o mundo de 1960 a 1980: um personagem de cada lado (John F. Kennedy), o medo nuclear, as ditaduras apoiadas pelas superpotências, o esporte como disputa e um mapa dos conflitos.",
+          "aprendizagens": "Organizar muitas fontes num roteiro fixo, comparar dados (URSS e EUA) e explicar um período complexo de forma visual.",
+          "importancia": "Fecha o percurso pelo século XX que começou no jornal da Grande Guerra e passou por Pearl Harbor." }
+      ]
+    },
+    {
+      "area": "matematica", "tempo": 75,
+      "atividades": [
+        { "id": "criando-a-banca",
+          "contexto": "Criar um jogo com análise combinatória e probabilidade: o grupo fez um jogo inspirado no War, com tema de Star Wars.",
+          "aprendizagens": "Como a probabilidade influencia decisões e resultados; testar e ajustar as regras pelas chances.",
+          "importancia": "A matemática ficou prática: dava para jogar e ver a conta funcionando." },
+        { "id": "ciclo-trigonometrico",
+          "contexto": "Desafio 360°: um ciclo trigonométrico interativo para uma escola pública, com ideação, protótipo de material reciclado, testes e doação.",
+          "aprendizagens": "Ângulos notáveis, graus e radianos, seno, cosseno, tangente e os sinais nos quadrantes. E pensar como professor: o material precisa ensinar sem a equipe por perto.",
+          "importancia": "Um trabalho que sai da sala: vai ser doado e alguém vai aprender com algo que nós criamos." }
+      ]
+    },
+    {
+      "area": "linguagens", "tempo": 75,
+      "atividades": [
+        { "id": "manifesto-do-fio-sintetico",
+          "contexto": "Em grupo, o videomanifesto \"Manifesto do Fio Sintético ou A Morte da Autenticidade\", com as características dos manifestos modernistas.",
+          "aprendizagens": "Argumentar com linguagem crítica e criativa e adaptar uma forma literária, o manifesto, a um tema atual.",
+          "importancia": "Mostrou que dá para falar de um tema sério de um jeito diferente." },
+        { "id": "redacao-enem-leitura-critica",
+          "contexto": "Redação no modelo ENEM, escrita à mão, sobre a leitura crítica numa sociedade de consumo acelerado de informações.",
+          "aprendizagens": "A estrutura dissertativo-argumentativa, o repertório e a proposta de intervenção.",
+          "competencias": "As competências da redação do ENEM, marcadas na folha corrigida.",
+          "importancia": "A evolução: da redação do RED1000, no 2º trimestre, à nota 800 no 3º, acima da média de 698 do tema." }
+      ]
+    },
+    {
+      "area": "natureza", "tempo": 75,
+      "atividades": [
+        { "id": "saude-em-foco",
+          "contexto": "Um painel científico em grupo sobre a relação entre meio ambiente e saúde; meu grupo fez a introdução, apresentando os temas do painel.",
+          "aprendizagens": "Pesquisa, organização de informações e comunicação científica.",
+          "importancia": "Apresentar ciência para outras pessoas, a mesma habilidade de hoje." },
+        { "id": "oleos-essenciais-ebook",
+          "contexto": "Projeto de Química Orgânica: a extração do óleo essencial de uma planta, uma pesquisa individual e um e-book do grupo.",
+          "aprendizagens": "Relacionar a planta, as características dela e as substâncias do óleo; registrar o experimento com fotos das etapas, dos materiais, da montagem e dos resultados.",
+          "importancia": "Juntou experimento de verdade e produção de material digital." }
+      ]
+    }
+  ],
+  "tecnico": {
+    "titulo": "Técnico e STEAM",
+    "tempo": 105,
+    "atividades": [
+      { "id": "hackathon-tech-sc",
+        "porque": "Foi o vencedor da nossa unidade, depois do Top 5 da escola, num desafio real do programa Tech SC, da NSC TV.",
+        "aprendizagens": "Entender o problema de quem patrocina e de quem participa, entregar todo dia com as mentorias e construir o site e o código (os links estão no site)." },
+      { "id": "grand-prix-senai-2026",
+        "porque": "Um desafio real de uma empresa, a Vale: roteirização em tempo real no Porto Ponta da Madeira.",
+        "aprendizagens": "Inovação aberta, banco de dados, Lean Canvas, protótipo e pitch." }
+    ],
+    "reserva": ["sistema-sente"]
+  },
+  "fechamento": {
+    "titulo": "Reflexão e fechamento",
+    "tempo": 60,
+    "pontos": [
+      "A evolução: do Hackatec 2024, no 1º ano, ao Grand Prix e ao Hackathon vencedor de 2026; da redação do RED1000 à nota 800.",
+      "Autoavaliação: o que foi mais difícil e o que mudou em mim. [Com as suas palavras.]",
+      "Agradecer à banca e abrir para as perguntas."
+    ]
+  },
+  "perguntas": [
+    { "p": "Por que um portfólio em forma de jogo?", "r": "Junta programação e design, que é o que eu quero fazer. Quem não quer jogar usa o Passeio, que mostra tudo rolando a página." },
+    { "p": "Qual atividade mais te marcou?", "r": "[Escolha uma e diga por quê.]" },
+    { "p": "Como o técnico conversa com as outras áreas?", "r": "O site de mistério dos Secos & Molhados (Linguagens e Técnico), o ciclo trigonométrico com site interativo e o Sente, de IoT, para os ônibus de Florianópolis." },
+    { "p": "O que você faria diferente?", "r": "[Um exemplo concreto.]" },
+    { "p": "E depois do ensino médio?", "r": "[O seu próximo passo.]" }
+  ],
+  "criterios": [
+    { "c": "Domínio do conteúdo", "dica": "Conte com as suas palavras; o texto do site é apoio." },
+    { "c": "Organização das ideias", "dica": "Siga a ordem deste roteiro." },
+    { "c": "Comunicação oral", "dica": "Fale para a banca, não para a tela." },
+    { "c": "Clareza e objetividade", "dica": "Uma ideia por atividade, frases curtas." },
+    { "c": "Postura e desenvoltura", "dica": "Pausa entre as áreas; respire." },
+    { "c": "Reflexão crítica", "dica": "Diga o que foi difícil e o que mudou." },
+    { "c": "Recursos digitais", "dica": "Mostre o site rodando: o botão \"Mostrar no site\" abre cada atividade." }
+  ],
+  "antes": [
+    "Entregar a apresentação (o link do site) no Classroom até 30/11/2026.",
+    "Chegar 15 minutos antes, de uniforme completo.",
+    "Deixar o site aberto e com acesso liberado; testar o projetor e o som, se for usar.",
+    "Abrir este roteiro em outra janela, numa tela que só você vê."
+  ]
+}
