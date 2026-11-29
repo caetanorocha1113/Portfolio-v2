@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const ICON={play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg>',vol:'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>',mute:'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm16.6 0-1.4-1.4L17 9.8l-2.2-2.2-1.4 1.4 2.2 2.2-2.2 2.2 1.4 1.4 2.2-2.2 2.2 2.2 1.4-1.4-2.2-2.2z"/></svg>'};
 function toast(msg,ms=2800){const t=$('toast');t.textContent=msg;t.hidden=false;requestAnimationFrame(()=>t.classList.add('on'));clearTimeout(toast.h);toast.h=setTimeout(()=>{t.classList.remove('on');setTimeout(()=>{if(!t.classList.contains('on'))t.hidden=true},400)},ms)}
 function hudGame(){hudVida(PL.hp,PL.max);HUDT.frags=PL.frags;if(typeof paginasAchadas==='function')HUDT.pag=[paginasAchadas(),totalPaginas()]}
-function updateModeUI(){$('mAuto').setAttribute('aria-pressed',MODE==='auto');$('mPlay').setAttribute('aria-pressed',MODE==='play')}
+function updateModeUI(){$('mAuto').setAttribute('aria-pressed',MODE==='auto');$('mPlay').setAttribute('aria-pressed',MODE==='play');const c=$('mChave');if(c)c.setAttribute('aria-checked',MODE==='play')}
 /* the name of the area, big and ornamented, when the player enters it (Jogo) */
 function mostrarTituloArea(i){const el=$('tituloArea');if(!el)return;const g=REGS[i],a=CONTEUDO.dados&&CONTEUDO.dados.areas.find(x=>x.id===g.id);
   $('taN').textContent=(i===0||i===REGS.length-1?'':'Área ')+roman[i];$('taNome').textContent=g.nome;$('taSub').textContent=a&&a.titulo_area&&!/^\[/.test(a.titulo_area)?a.titulo_area:'';
@@ -24,6 +24,8 @@ function veuAbrir(){const v=$('veu');if(!v||reduce)return;v.classList.remove('sa
 function showHint(on){$('hint').hidden=!on;clearTimeout(showHint.h);if(on)showHint.h=setTimeout(()=>{$('hint').hidden=true},9000)}
 $('hintClose').onclick=()=>showHint(false);
 $('mAuto').onclick=()=>setMode('auto');$('mPlay').onclick=e=>{audioWake(e);setMode('play')};
+/* a chave entre os dois: a máscara do viajante desliza para o lado do modo (js/07-interface.js) */
+if($('mChave'))$('mChave').onclick=e=>{if(MODE==='play')setMode('auto');else{audioWake(e);setMode('play')}};
 mapEls.forEach((a,i)=>a.addEventListener('click',e=>{if(MODE==='play'){e.preventDefault();teleportTo(i)}}));
 {const asc=document.getElementById('ascend');if(asc)asc.addEventListener('click',()=>{if(MODE==='play')teleportTo(0)})}
 const NOME_SITE=(window.CONTEUDO&&CONTEUDO.dados&&CONTEUDO.dados.site&&CONTEUDO.dados.site.nome)||'Portfólio';
@@ -174,7 +176,7 @@ pasta:['Pasta recursos',`<h4>Colocar arquivos sem configurar nada</h4>
 <p>Publicado (GitHub Pages) ou rodando no seu computador, o site procura arquivos com nomes fixos dentro de <code>recursos/</code>. O índice <code>recursos/indice.json</code>, gerado sozinho pelo GitHub, diz o que existe; a lista no fim desta aba mostra o que foi encontrado e o que falta.</p>
 <div class="tw"><table><tr><th>Pasta</th><th>Nomes dos arquivos</th><th>Formatos</th></tr>
 <tr><td>fontes/</td><td>titulo, texto</td><td>.woff2 .woff .ttf .otf</td></tr>
-<tr><td>personagem/</td><td>uma pasta por animação (idle/, run/…) ou a lista <code>files</code> do <code>settings.json</code> No <code>settings.json</code>, <code>folders</code> aponta uma animação para uma pasta inteira (o banco e as asas do salto duplo usam a pasta <code>outros/</code>).</td><td>.png</td></tr>
+<tr><td>personagem/</td><td>uma pasta por animação (idle/, run/…) ou a lista <code>files</code> do <code>settings.json</code> No <code>settings.json</code>, <code>folders</code> aponta uma animação para uma pasta inteira (o banco e as asas do salto duplo usam a pasta <code>outros/</code>). A moldura vermelha de guia dos recortes sai sozinha ao carregar.</td><td>.png</td></tr>
 <tr><td>inimigos/</td><td><code>inimigos.json</code> + uma pasta por inimigo; ou besouro, mosca, saltador, aranha, sentinela, pendente, agua-viva</td><td>.png .webp</td></tr>
 <tr><td>Bosses/</td><td><code>chefes.json</code> + uma pasta por Guardião (uma subpasta por animação). Cada um diz a matéria, o jeito de lutar, a vida e a música</td><td>.png</td></tr>
 <tr><td>NPCs/</td><td><code>npcs.json</code> + uma pasta por morador; as falas ficam no json</td><td>.png</td></tr>

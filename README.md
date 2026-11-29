@@ -51,7 +51,7 @@ Abra http://localhost:8000. Para ver a abertura de novo, use http://localhost:80
 | `js/08c-chefes.js` | os Guardiões: arenas, portões, as cinco lutas (tribunal, arcano, trupe, ninhada, agulha), barra de vida e cartão da vitória |
 | `js/08d-moradores.js` | os moradores (NPCs) e as conversas, as larvas presas nos potes, os bancos (sentar, marcar o lugar de despertar) e o mapa grande (tecla M) |
 | `js/08e-criador.js` | o painel de testes do dono (aberto por uma sequência que só ele sabe; o código guarda só o resumo dela) |
-| `js/08f-roteiro.js` | o roteiro da apresentação do dono (aberto pelo painel secreto; o texto fica em `conteudo/roteiro.json`) |
+| `js/08f-apresentacao.js` | as telas da apresentação do dono para a banca (abertas pelo painel secreto; os textos e as notas de fala ficam em `conteudo/apresentacao.json`) |
 | `js/09-inicio.js` | inicialização do motor |
 | `recursos/` | arquivos do jogo (fontes, personagem, inimigos, chefes, moradores, fundos, sons, músicas) |
 | `recursos/indice.json` | lista de todos os arquivos de `recursos/`, gerada sozinha pelo GitHub |

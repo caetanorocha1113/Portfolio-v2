@@ -31,7 +31,7 @@ const CRIADOR=(()=>{
     lento(){C.tempo=C.tempo<1?1:.4;return C.tempo<1?'Câmera lenta (40%).':'Velocidade normal.'},
     arena(){const r=reg(),b=chefeDaRegiao(r)||CHEFES.find(c=>c.reg>=r)||CHEFES[0];if(!b)return'Sem arena.';const B=(typeof BANCOS!=='undefined'?BANCOS:[]).find(q=>q.antessala&&q.reg===b.reg);
       irPara(b.reg,B?{x:B.x-70,y:B.y}:null);return'Na antessala de '+comArtigo(b.def&&b.def.nome||'Guardião')+'.'},
-    roteiro(){fechar();if(typeof ROTEIRO!=='undefined')setTimeout(()=>ROTEIRO.abrir(),260);return''},
+    apresentacao(){fechar();if(typeof APRESENTACAO!=='undefined')setTimeout(()=>APRESENTACAO.abrir(),260);return''},
     apagar(){if(!confirm('Apagar todo o progresso guardado neste navegador (Guardiões, páginas, segredos, larvas, conversas, banco)?'))return'Nada foi apagado.';try{localStorage.removeItem('atlas:achados')}catch(e){/* ignora */}location.reload();return''}};
   function montar(){
     const el=document.createElement('div');el.className='criador';el.id='criador';el.setAttribute('role','dialog');el.setAttribute('aria-label','Modo do criador');el.hidden=true;
@@ -40,7 +40,7 @@ const CRIADOR=(()=>{
 <div class="cr-grupo"><span>Guardiões</span><button type="button" data-a="vencerAqui">Vencer o desta terra</button><button type="button" data-a="vencerTodos">Vencer todos</button><button type="button" data-a="trazerTodos">Trazer todos de volta</button></div>
 <div class="cr-grupo"><span>Viajante</span><button type="button" data-a="invencivel">Invencível</button><button type="button" data-a="cheio">Vida e luz cheias</button><button type="button" data-a="caixas">Ver caixas</button><button type="button" data-a="lento">Câmera lenta</button></div>
 <div class="cr-grupo"><span>Ir para</span><select class="cr-reg" aria-label="Terra">${opcoes}</select><button type="button" data-a="ir">Ir</button><button type="button" data-a="arena">Antessala do Guardião</button></div>
-<div class="cr-grupo"><span>Apresentação</span><button type="button" data-a="roteiro">Roteiro da apresentação</button></div>
+<div class="cr-grupo"><span>Apresentação</span><button type="button" data-a="apresentacao">Abrir as telas da apresentação</button></div>
 <div class="cr-grupo"><span>Progresso</span><button type="button" data-a="apagar">Apagar o progresso</button></div>
 <p class="cr-nota" aria-live="polite">A mesma sequência fecha o painel. Nada daqui fica guardado, a não ser os Guardiões vencidos.</p>`;
     el.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;

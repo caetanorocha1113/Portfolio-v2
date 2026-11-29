@@ -104,6 +104,7 @@ Os efeitos são desenhados **centralizados** no ponto da ação.
 - `fps`: velocidade de cada animação, pelo nome da pasta.
 - `loop`: força uma animação a tocar uma vez (`false`) ou em loop (`true`).
 - `files`: a lista exata de quadros de uma animação. `folders`: uma pasta inteira para uma animação, com os quadros na ordem dos nomes (o site usa `"sit": "outros/039.Sit"`, `"wake": "outros/043.Get Off"` e `"fx-double-jump": "outros/100.Double Jump Wings 2"`, da pasta `outros/`).
+- Quadros com a moldura vermelha de guia de quem recortou os sprites (como os da pasta `outros/`) podem ficar como estão: ao carregar, o site apaga as linhas retas de vermelho puro que atravessam meio quadro ou mais. O arquivo não muda.
 - `pixel`: `true` para pixel art. `outline`: `true` desenha a linha de tinta do site em volta. `glow`: `true` acende um brilho de lanterna perto do personagem.
 - O arquivo precisa conter só o JSON. Se estiver quebrado, o Guia → Pasta recursos mostra a linha do erro.
 

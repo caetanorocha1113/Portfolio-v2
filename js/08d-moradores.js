@@ -15,24 +15,28 @@ const VILA=WORLD.salas.find(s=>s.tipo==='vila');
 const regDe=id=>REGS.findIndex(g=>g.id===id);
 const salaDe=(reg,tipo)=>reg<0?null:WORLD.salas.find(s=>s.regiao===reg&&s.tipo===tipo)||null;
 function pontoChao(s,x){const xx=chaoLivre(s,x);return{x:xx,y:MUNDO.chaoEm(s,xx)}}
+/* os lugares fixos da vila (js/00a-mundo.js, VILA.pontos): a lojinha, o banco, o banquinho do mestre e o poço da praça */
+const PV=(VILA&&VILA.pontos)||{mestre:.2,anciao:.445,banco:.48,loja:.64,larvas:.78};
+const xVila=f=>VILA.x+VILA.w*f,naVila=x=>({x,y:MUNDO.chaoEm(VILA,x)});
 const conversa=(k,v)=>{if(v===undefined)return ACH.conversas[k];ACH.conversas[k]=v;guardarAchados()};
 
 /* ---------- onde cada um fica ---------- */
 function montarMoradores(){MORADORES.length=0;
   const add=(id,o)=>{const m=Object.assign({id,ficha:id,x:0,y:0,face:1,papel:'parado',papelT0:T,vis:true,alfa:1,ativo:true,reg:0,co:null,espera:0,cond:null,mover:null,b:null},o);MORADORES.push(m);return m};
   if(VILA){
-    add('anciao',Object.assign(pontoChao(VILA,VILA.x+VILA.w*.37),{reg:0,face:1}));
-    add('cartografa',Object.assign(pontoChao(VILA,VILA.x+VILA.w*.62),{reg:0,face:-1}));}
+    /* o Ancião ao lado do banco da praça; a Cartógrafa atrás do balcão da lojinha de mapas */
+    add('anciao',Object.assign(naVila(xVila(PV.anciao)),{reg:0,face:1}));
+    add('cartografa',Object.assign(naVila(xVila(PV.loja)+24),{reg:0,face:-1,loja:true}));}
   /* o Velho Mestre: caído no salão de Humanas até alguém acordá-lo; depois, sentado na vila */
   {const r=regDe('humanas'),H=salaDe(r,'salao');
-    if(conversa('mestre')==='vila'||!H){if(VILA)add('mestre',Object.assign(pontoChao(VILA,VILA.x+VILA.w*.22),{reg:0,face:1,papel:'sentado',estado:'vila'}))}
+    if(conversa('mestre')==='vila'||!H){if(VILA){const p=naVila(xVila(PV.mestre));p.y-=24;/* sentado no banquinho, não no chão */add('mestre',Object.assign(p,{reg:0,face:1,papel:'sentado',estado:'vila'}))}}
     else{const d=REGS[r].dir||1,p=pontoChao(H,H.x+H.w/2+d*H.w*.18);add('mestre',Object.assign(p,{reg:r,face:-d,papel:'tonto',estado:'tonto'}))}}
   /* o Guardião das Vozes, antes da arena de Linguagens (só no modo Jogo e só enquanto ele não tiver caído) */
   {const r=regDe('linguagens'),C=salaDe(r,'camara');if(C){const d=REGS[r].dir||1,p=pontoChao(C,d>0?C.x+C.w-330:C.x+330);
     add('encenador',Object.assign(p,{reg:r,face:d,vis:false,ativo:false,estado:'escondido'}))}}
   /* larvas: uma por matéria, num pote no fundo da gruta; as libertadas moram na vila */
   let k=0;for(const a of(CONTEUDO.areas||[])){const r=regDe(a.id),G=salaDe(r,'gruta'),id='larva-'+a.id;
-    if(ACH.larvas.includes(id)){if(VILA)add(id,Object.assign(pontoChao(VILA,VILA.x+VILA.w*(.69+.03*k)),{ficha:'larva',reg:0,face:k%2?1:-1,papel:'casa_olhar',estado:'casa'}));}
+    if(ACH.larvas.includes(id)){if(VILA)add(id,Object.assign(naVila(xVila(PV.larvas)+[-150,-96,96,150,204][k%5]),{ficha:'larva',reg:0,face:[-150,-96,96,150,204][k%5]<0?1:-1,papel:'casa_olhar',estado:'casa'}));}
     else if(G){const p=pontoChao(G,G.x+G.w*(r%2?.78:.22));add(id,Object.assign(p,{ficha:'larva',reg:r,face:r%2?-1:1,papel:'parado',estado:'pote',pote:2,tremor:0}))}
     k++}
   /* o aviso "▲ Conversar" usa o mesmo sistema das placas */
@@ -89,13 +93,58 @@ function alturaMorador(m){const f=fichaDe(m);return f&&f.spr?unidadePx()*f.spr.r
 
 /* ---------- desenho ---------- */
 function desenharMoradores(caixa){const s0=unidadePx(),x0=CAM.x-VW*.8,x1=CAM.x+VW*.8,y0=CAM.y-VH*.9,y1=CAM.y+VH*.9;
+  cenarioVila(false,x0,x1,y0,y1,caixa);
   for(const m of MORADORES){if(!m.vis||m.alfa<=0||m.x<x0||m.x>x1||m.y<y0||m.y>y1)continue;const f=fichaDe(m);
+    if(m.id==='encenador')desenharTenda(m);
     if(m.estado==='pote')desenharPote(m,false);
     if(!f||!f.spr||!f.spr.anims[m.papel])continue;
     const h=s0*f.spr.refH*(+f.def.escala||1),tr=m.tremor>0?(Math.random()-.5)*5:0;
     ac2.globalAlpha=m.alfa;drawSprite(ac2,f.spr,m.papel,T-m.papelT0,m.x+tr,m.estado==='pote'?m.y-14:m.y,m.face,h,0,false);ac2.globalAlpha=1;
     if(m.estado==='pote')desenharPote(m,true);
-    somaCaixa(caixa,m.x,m.y-120,180,200)}}
+    somaCaixa(caixa,m.x,m.y-120,180,200)}
+  cenarioVila(true,x0,x1,y0,y1,caixa)}
+/* ---------- os lugares da vila, desenhados a tinta como o cenário ---------- */
+const TINTA_V='#0b0a10',MAD='#2f2a37',MAD2='#3d3647',LUZ_V='rgba(236,230,216,.16)';
+function cenarioVila(frente,x0,x1,y0,y1,caixa){if(!VILA||VILA.y>y1||VILA.y+VILA.h<y0)return;const c=ac2;c.save();c.lineJoin='round';c.lineCap='round';
+  const lx=xVila(PV.loja);if(lx>x0-320&&lx<x1+320){desenharLoja(c,lx,MUNDO.chaoEm(VILA,lx),frente);somaCaixa(caixa,lx,MUNDO.chaoEm(VILA,lx)-130,380,300)}
+  if(!frente){const mx=xVila(PV.mestre);if(mx>x0-200&&mx<x1+200&&MORADORES.some(m=>m.id==='mestre'&&m.estado==='vila')){desenharBanquinho(c,mx,MUNDO.chaoEm(VILA,mx));somaCaixa(caixa,mx,MUNDO.chaoEm(VILA,mx)-60,220,160)}
+    const px=xVila(PV.larvas);if(px>x0-220&&px<x1+220){desenharPoco(c,px,MUNDO.chaoEm(VILA,px));somaCaixa(caixa,px,MUNDO.chaoEm(VILA,px)-90,260,220)}}
+  c.restore()}
+/* a lojinha de mapas: postes, toldo listrado, prateleira com rolos de mapa atrás; na frente, o balcão em que ela se encosta */
+function desenharLoja(c,x,y,frente){const L=150,A=236,bal=62;
+  if(!frente){
+    c.fillStyle=MAD;c.strokeStyle=TINTA_V;c.lineWidth=2.6;c.beginPath();c.rect(x-L+10,y-A+28,2*L-20,A-30);c.fill();c.stroke();
+    c.strokeStyle=LUZ_V;c.lineWidth=1.2;for(let k=1;k<6;k++){const xx=x-L+10+k*(2*L-20)/6;c.beginPath();c.moveTo(xx,y-A+30);c.lineTo(xx+(k%2?1.5:-1.5),y-2);c.stroke()}
+    for(const yy of[y-A+82,y-A+138]){c.fillStyle=MAD2;c.strokeStyle=TINTA_V;c.lineWidth=2;c.beginPath();c.rect(x-L+22,yy,2*L-44,8);c.fill();c.stroke();
+      for(let k=0;k<7;k++){const rx=x-L+36+k*36+((k*13+yy)%7),rw=10+(k%3)*2;c.fillStyle=k%3===1?'#cdbf9f':'#e6dbc1';c.beginPath();c.ellipse(rx,yy-rw*.55,rw*.5,rw*.55,0,0,TAU);c.fill();c.stroke();c.beginPath();c.rect(rx-rw*.5,yy-rw*1.1,rw*1.1,rw*.55);c.fill();c.stroke()}}
+    c.fillStyle='#e9dfc8';c.strokeStyle=TINTA_V;c.lineWidth=2;c.beginPath();c.moveTo(x+L-70,y-A+40);c.lineTo(x+L-24,y-A+46);c.lineTo(x+L-30,y-A+72);c.lineTo(x+L-76,y-A+66);c.closePath();c.fill();c.stroke();
+    c.strokeStyle='rgba(11,10,16,.55)';c.lineWidth=1.2;c.beginPath();c.moveTo(x+L-66,y-A+52);c.quadraticCurveTo(x+L-50,y-A+60,x+L-36,y-A+54);c.moveTo(x+L-62,y-A+62);c.lineTo(x+L-42,y-A+64);c.stroke();
+    for(const px of[x-L,x+L]){c.fillStyle=MAD2;c.strokeStyle=TINTA_V;c.lineWidth=2.6;c.beginPath();c.moveTo(px-7,y+2);c.lineTo(px-5,y-A-6);c.lineTo(px+5,y-A-6);c.lineTo(px+7,y+2);c.closePath();c.fill();c.stroke()}
+    const n=7,top=y-A-26;for(let k=0;k<n;k++){const a0=x-L-16+k*(2*L+32)/n,a1=a0+(2*L+32)/n;c.fillStyle=k%2?'#5d6886':'#ddd3c0';c.beginPath();c.moveTo(a0,top);c.lineTo(a1,top);c.lineTo(a1,top+34);c.quadraticCurveTo((a0+a1)/2,top+48,a0,top+34);c.closePath();c.fill();c.strokeStyle=TINTA_V;c.lineWidth=2;c.stroke()}
+    c.beginPath();c.moveTo(x-L-22,top+1);c.quadraticCurveTo(x,top-22,x+L+22,top+1);c.strokeStyle=TINTA_V;c.lineWidth=3;c.stroke();
+    c.fillStyle='#e9dfc8';c.beginPath();c.moveTo(x-46,top-30);c.lineTo(x+46,top-30);c.lineTo(x+42,top-8);c.lineTo(x-42,top-8);c.closePath();c.fill();c.lineWidth=2;c.stroke();
+    c.fillStyle=TINTA_V;c.font=`600 15px ${typeof FONTE_TITULO==='function'?FONTE_TITULO():'serif'}`;c.textAlign='center';c.textBaseline='middle';c.fillText('MAPAS',x,top-19);return}
+  /* o balcão, na frente dela: tampo um pouco mais largo e um mapa aberto em cima */
+  const b0=x-118,b1=x+84;c.fillStyle=MAD2;c.strokeStyle=TINTA_V;c.lineWidth=2.6;c.beginPath();c.rect(b0,y-bal,b1-b0,bal+2);c.fill();c.stroke();
+  c.strokeStyle=LUZ_V;c.lineWidth=1.2;for(let k=1;k<4;k++){const yy=y-bal+k*bal/4;c.beginPath();c.moveTo(b0+4,yy);c.lineTo(b1-4,yy+(k%2?1:-1));c.stroke()}
+  c.fillStyle='#4a4356';c.strokeStyle=TINTA_V;c.lineWidth=2.6;c.beginPath();c.rect(b0-10,y-bal-10,b1-b0+20,11);c.fill();c.stroke();
+  c.fillStyle='#e9dfc8';c.lineWidth=1.8;c.beginPath();c.moveTo(b0+18,y-bal-12);c.lineTo(b0+70,y-bal-15);c.lineTo(b0+74,y-bal-11);c.lineTo(b0+20,y-bal-9);c.closePath();c.fill();c.stroke()}
+/* o banquinho do Velho Mestre, com uma lanterna no chão */
+function desenharBanquinho(c,x,y){c.fillStyle=MAD2;c.strokeStyle=TINTA_V;c.lineWidth=2.6;c.beginPath();c.rect(x-30,y-30,60,10);c.fill();c.stroke();
+  for(const d of[-22,18]){c.beginPath();c.moveTo(x+d,y-20);c.lineTo(x+d-2,y+1);c.lineTo(x+d+5,y+1);c.lineTo(x+d+6,y-20);c.closePath();c.fill();c.stroke()}
+  const lx=x+58,ly=y;dotAt('#ffe9b0',lx,ly-16,60,.32);c.fillStyle='#ffe9b0';c.beginPath();c.rect(lx-8,ly-26,16,22);c.fill();c.stroke();c.fillStyle=MAD2;c.beginPath();c.moveTo(lx-11,ly-26);c.lineTo(lx,ly-36);c.lineTo(lx+11,ly-26);c.closePath();c.fill();c.stroke();c.beginPath();c.rect(lx-10,ly-4,20,5);c.fill();c.stroke()}
+/* o poço da praça, onde as larvas libertadas brincam */
+function desenharPoco(c,x,y){c.fillStyle='#4b5163';c.strokeStyle=TINTA_V;c.lineWidth=2.6;c.beginPath();c.moveTo(x-56,y+2);c.lineTo(x-52,y-52);c.quadraticCurveTo(x,y-62,x+52,y-52);c.lineTo(x+56,y+2);c.closePath();c.fill();c.stroke();
+  c.strokeStyle='rgba(11,10,16,.55)';c.lineWidth=1.4;for(const yy of[y-38,y-20]){c.beginPath();c.moveTo(x-54,yy);c.quadraticCurveTo(x,yy-6,x+54,yy);c.stroke()}
+  c.fillStyle='#232733';c.strokeStyle=TINTA_V;c.lineWidth=2.4;c.beginPath();c.ellipse(x,y-54,50,9,0,0,TAU);c.fill();c.stroke();
+  for(const d of[-46,46]){c.fillStyle=MAD2;c.beginPath();c.rect(x+d-4,y-128,8,74);c.fill();c.stroke()}
+  c.fillStyle=MAD;c.beginPath();c.moveTo(x-66,y-120);c.lineTo(x,y-150);c.lineTo(x+66,y-120);c.lineTo(x+58,y-114);c.lineTo(x,y-140);c.lineTo(x-58,y-114);c.closePath();c.fill();c.stroke();
+  c.strokeStyle=TINTA_V;c.lineWidth=1.6;c.beginPath();c.moveTo(x,y-128);c.lineTo(x,y-96);c.stroke();c.fillStyle='#5b5468';c.beginPath();c.moveTo(x-9,y-96);c.lineTo(x+9,y-96);c.lineTo(x+7,y-82);c.lineTo(x-7,y-82);c.closePath();c.fill();c.stroke()}
+/* a tenda do Guardião das Vozes, antes da arena de Linguagens: duas cortinas listradas e a faixa em cima */
+function desenharTenda(m){const c=ac2,x=m.x,y=m.y;c.save();c.lineJoin='round';c.lineCap='round';c.strokeStyle=TINTA_V;c.lineWidth=2.4;
+  for(const s of[-1,1]){const xa=x+s*120,xb=x+s*36;for(let k=0;k<4;k++){const u0=k/4,u1=(k+1)/4;c.fillStyle=k%2?'#7c1f2b':'#1b1218';c.beginPath();c.moveTo(xa+(xb-xa)*u0,y-250);c.lineTo(xa+(xb-xa)*u1,y-250);c.quadraticCurveTo(xa+(xb-xa)*u1+s*-10,y-120,xa+(xb-xa)*u1*.4+xa*.6,y+2);c.lineTo(xa+(xb-xa)*u0*.4+xa*.6,y+2);c.closePath();c.fill();c.stroke()}}
+  c.fillStyle='#2a1219';c.beginPath();c.moveTo(x-140,y-262);c.quadraticCurveTo(x,y-300,x+140,y-262);c.lineTo(x+130,y-244);c.quadraticCurveTo(x,y-276,x-130,y-244);c.closePath();c.fill();c.stroke();
+  c.restore()}
 /* o pote de vidro da larva: o fundo atrás dela, o vidro e a tampa na frente */
 function desenharPote(m,frente){const x=m.x+(m.tremor>0?(Math.random()-.5)*5:0),y=m.y,w=68,h=104,c=ac2,trinca=2-m.pote;
   c.save();c.lineJoin='round';c.lineCap='round';

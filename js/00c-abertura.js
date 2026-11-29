@@ -819,7 +819,7 @@
     const modo = (d && d.abertura && d.abertura.mostrar) || 'sempre';
     let vista = false;
     try { vista = !!sessionStorage.getItem(CHAVE); } catch (e) { /* ignora */ }
-    const forcado = /[?&]abertura\b/.test(location.search), roteiro = /[?&]roteiro\b/.test(location.search);
+    const forcado = /[?&]abertura\b/.test(location.search), roteiro = /[?&](apresentacao|roteiro)\b/.test(location.search);
     if (!d || roteiro || (!forcado && (modo === 'nunca' || (modo === 'uma_vez_por_sessao' && vista)))) { encerrar(true); return; }
     /* espera as fontes do dono (no máximo 1,5 s) e mostra a porta */
     const ate = ms => new Promise(r => setTimeout(r, ms));

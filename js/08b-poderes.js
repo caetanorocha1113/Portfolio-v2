@@ -119,8 +119,14 @@ function desenharMagias(){const c=fc,cai=PL.mergulho&&PL.mergulho.fase==='queda'
     c.strokeStyle=rgba('#f1edff',.9*a);c.lineWidth=(6*(1-q)+1.4)*K;c.beginPath();c.ellipse(o.x,o.y-4,R,R*.2,0,Math.PI,TAU);c.stroke();
     c.strokeStyle=rgba('#a99cff',.4*a);c.lineWidth=(8*(1-q)+1)*K;c.beginPath();c.ellipse(o.x,o.y-2,R*.7,R*.15,0,Math.PI,TAU);c.stroke();
     if(q<.4){const g=c.createLinearGradient(0,o.y-220*K,0,o.y);g.addColorStop(0,'rgba(230,226,255,0)');g.addColorStop(1,rgba('#f2efff',.45*(1-q/.4)));c.fillStyle=g;c.fillRect(o.x-28*K,o.y-220*K,56*K,220*K)}}
-  /* o espírito da magia para frente: um véu de luz que afina para trás, três fitas de tinta que ondulam e a cabeça brilhante */
-  for(const m of MAGIAS){const a=m.fim>0?m.fim/.28:Math.min(1,m.t/.04),f=m.f,R=22*K*(m.fim>0?1+(1-a)*.9:1),N=12,L=Math.min(150,30+m.t*900)*K*(m.fim>0?a:1);
+  /* com a arte do dono (o espírito branco de olhos escuros), ela é o projétil: pulsa de leve e some no fim */
+  const arte=ASSETS.magiaArte;
+  if(arte)for(const m of MAGIAS){const a=m.fim>0?m.fim/.28:Math.min(1,m.t/.05),hh=64*K*(m.fim>0?1+(1-a)*.5:1),ww=hh*arte.w/arte.h,pul=1+.05*Math.sin(m.t*34+m.sd);
+    c.save();c.translate(m.x+m.f*10*K,m.y);c.scale(m.f*pul,1/pul);c.globalAlpha=a*(.9+.1*Math.sin(m.t*53));
+    c.globalCompositeOperation='lighter';const g=c.createRadialGradient(-ww*.12,0,0,-ww*.12,0,hh*.9);g.addColorStop(0,'rgba(235,230,255,.35)');g.addColorStop(1,'rgba(200,190,255,0)');c.fillStyle=g;c.beginPath();c.ellipse(-ww*.12,0,hh*.95,hh*.7,0,0,TAU);c.fill();
+    c.globalCompositeOperation='source-over';c.drawImage(arte.cv,-ww,-hh/2,ww,hh);c.restore()}
+  /* sem a arte: o espírito desenhado em código (um véu de luz, três fitas de tinta que ondulam e a cabeça brilhante) */
+  if(!arte)for(const m of MAGIAS){const a=m.fim>0?m.fim/.28:Math.min(1,m.t/.04),f=m.f,R=22*K*(m.fim>0?1+(1-a)*.9:1),N=12,L=Math.min(150,30+m.t*900)*K*(m.fim>0?a:1);
     const fita=(off,larg,fase,amp)=>{const P=[];for(let i=0;i<=N;i++){const u=i/N;P.push([m.x-f*u*L,m.y+off*u+Math.sin(m.t*24+u*5+fase+m.sd)*amp*u])}
       const w=i=>larg*Math.pow(1-i/N,.8);c.beginPath();c.moveTo(P[0][0],P[0][1]-w(0));for(let i=1;i<=N;i++)c.lineTo(P[i][0],P[i][1]-w(i));for(let i=N;i>=0;i--)c.lineTo(P[i][0],P[i][1]+w(i));c.closePath()};
     c.globalCompositeOperation='lighter';fita(0,R*.95,0,4*K);c.fillStyle=rgba('#b9adff',.28*a);c.fill();

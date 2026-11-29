@@ -23,13 +23,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IM+Fell+English+SC&display=swap">
 <!-- ?v=…: a versão do site. Ao mudar qualquer arquivo de js/ ou css/, troque a versão nos dois estilos e nos quatro scripts abaixo (o motor usa a mesma, lida de js/00b-conteudo.js): assim o navegador não mistura arquivos novos com antigos do cache. -->
-<link rel="stylesheet" href="css/estilo.css?v=2026-11-30f">
-<link rel="stylesheet" href="css/portfolio.css?v=2026-11-30f">
+<link rel="stylesheet" href="css/estilo.css?v=2026-11-30h">
+<link rel="stylesheet" href="css/portfolio.css?v=2026-11-30h">
 <!-- 00a: mapa do mundo · 00b: conteúdo · 00c: abertura. O motor (01 a 09) é carregado por js/00b-conteudo.js depois que as seções e o mapa existem. -->
-<script defer src="js/00-tinta.js?v=2026-11-30f"></script>
-<script defer src="js/00a-mundo.js?v=2026-11-30f"></script>
-<script defer src="js/00b-conteudo.js?v=2026-11-30f"></script>
-<script defer src="js/00c-abertura.js?v=2026-11-30f"></script>
+<script defer src="js/00-tinta.js?v=2026-11-30h"></script>
+<script defer src="js/00a-mundo.js?v=2026-11-30h"></script>
+<script defer src="js/00b-conteudo.js?v=2026-11-30h"></script>
+<script defer src="js/00c-abertura.js?v=2026-11-30h"></script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -51,6 +51,7 @@
 <div class="topbar" id="topbar">
   <div class="seg" role="group" aria-label="Modo de navegação">
     <button type="button" id="mAuto" aria-pressed="true" title="O site rola normalmente e o personagem joga sozinho ao fundo">Passeio</button>
+    <button type="button" class="chave" id="mChave" role="switch" aria-checked="false" aria-label="Trocar entre Passeio e Jogar" title="Passeio ou Jogar"><span class="chave-trilho" aria-hidden="true"><svg class="chave-mascara" viewBox="0 0 40 50"><path d="M11.2 19.2C9 12.4 8.6 6.4 11 2.4c1.2 5 3.2 8.8 6.1 10.9 1-.2 1.9-.3 2.9-.3s1.9.1 2.9.3c2.9-2.1 4.9-5.9 6.1-10.9 2.4 4 2 10-.2 16.8 2.1 2.6 3.3 6 3.3 9.6C32.1 37.6 26.6 45.4 20 45.4S7.9 37.6 7.9 27.8c0-3.6 1.2-6.9 3.3-8.6z"/><ellipse class="olho" cx="14.6" cy="29.2" rx="3.3" ry="4.9"/><ellipse class="olho" cx="25.4" cy="29.2" rx="3.3" ry="4.9"/></svg></span></button>
     <button type="button" id="mPlay" aria-pressed="false" title="Você controla o personagem com teclado ou toque">Jogar</button>
   </div>
   <button type="button" class="tbtn" id="openPow" aria-haspopup="dialog">Poderes</button>

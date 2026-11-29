@@ -1,0 +1,138 @@
+{
+  "_leia": "Telas da apresentação (js/08f-apresentacao.js), abertas pelo painel do código secreto ou pelo endereço com ?apresentacao. \"tela\" e os campos curtos aparecem para a banca; \"nota\" é só para você (tecla N). \"tempo\" é opcional, em segundos (o cronômetro usa para dizer se você está no ritmo). Uma atividade pode ganhar \"imagem\" (o caminho de uma imagem) para a tela. Texto entre [colchetes] nunca aparece na tela.",
+  "capa": {
+    "olho": "Apresentação do portfólio · 2026",
+    "titulo": "Atlas",
+    "subtitulo": "Portfólio de Caetano Rocha de Oliveira",
+    "linha": "3º ano · ensino médio integrado ao técnico em Desenvolvimento de Sistemas · SESI-SENAI Florianópolis",
+    "tempo": 15,
+    "nota": "Bom dia. Eu sou o Caetano, do 3º ano do técnico em Desenvolvimento de Sistemas. O meu portfólio é este site: um jogo em que cada matéria é uma terra e cada atividade é uma página a recuperar."
+  },
+  "pessoal": {
+    "titulo": "Quem sou eu",
+    "quem": "Estudante do 3º ano do ensino médio integrado ao técnico em Desenvolvimento de Sistemas, em Florianópolis.",
+    "itens": [
+      { "rotulo": "Interesses", "icone": "estrela", "tela": "TI, matemática e história. Transformar lógica em interfaces visuais, juntando design e código." },
+      { "rotulo": "Valores", "icone": "coracao", "tela": "Trabalho em equipe, compromisso com a comunidade e curiosidade." },
+      { "rotulo": "Objetivos", "icone": "bandeira", "tela": "Seguir carreira em programação ou em outras áreas da tecnologia." },
+      { "rotulo": "Perspectivas", "icone": "caminho", "tela": "Concluir o técnico em dezembro de 2026 e continuar criando coisas que as pessoas usam." }
+    ],
+    "tempo": 60,
+    "nota": "Os valores e as perspectivas estão com as palavras que o portfólio já mostra; troque pelas suas aqui, neste arquivo. Diga o próximo passo depois do ensino médio (faculdade, estágio, curso)."
+  },
+  "portfolio": {
+    "olho": "O portfólio",
+    "titulo": "Um portfólio que se joga",
+    "versoes": ["Canva", "Google Sites", "HTML, CSS e JavaScript", "Este jogo"],
+    "frase": "Cada matéria é uma terra; cada atividade, uma página a recuperar.",
+    "tempo": 25,
+    "nota": "O portfólio mudou junto comigo: esta é a 4ª versão. Se quiser mostrar, \"Entrar no jogo\" abre o jogo; o botão \"Voltar à apresentação\" traz as telas de volta."
+  },
+  "areas": [
+    {
+      "area": "humanas",
+      "atividades": [
+        { "id": "jornal-a-grande-guerra",
+          "contexto": "Um jornal de época sobre a Primeira Guerra Mundial, escrito do ponto de vista da Alemanha.",
+          "aprendizagens": "Como o ponto de vista muda a forma de contar uma notícia.",
+          "competencias": "Análise de fontes históricas e escrita jornalística.",
+          "importancia": "Aprendi a perguntar de onde uma notícia fala.",
+          "nota": "Era para analisar os meios de comunicação do começo do século XX. Ligue com a redação sobre leitura crítica, mais adiante." },
+        { "id": "guerra-fria-superpotencias",
+          "contexto": "Em dupla, uma apresentação sobre o mundo de 1960 a 1980, aberta por John F. Kennedy.",
+          "aprendizagens": "Organizar muitas fontes num roteiro e comparar dados entre a URSS e os EUA.",
+          "competencias": "Pesquisa, síntese e análise geopolítica.",
+          "importancia": "Fecha o percurso pelo século XX, da Grande Guerra à Guerra Fria.",
+          "nota": "Cite as partes: o medo nuclear, as ditaduras apoiadas pelas superpotências, o esporte como disputa e o mapa dos conflitos." }
+      ]
+    },
+    {
+      "area": "matematica",
+      "atividades": [
+        { "id": "criando-a-banca",
+          "contexto": "Um jogo inspirado no War, com tema de Star Wars, feito com análise combinatória e probabilidade.",
+          "aprendizagens": "Como a probabilidade decide os resultados; testar e ajustar as regras pelas chances.",
+          "competencias": "Raciocínio combinatório e pensamento probabilístico.",
+          "importancia": "A matemática ficou prática: dava para jogar e ver a conta funcionando.",
+          "nota": "Diga uma regra do jogo que vocês mudaram depois de testar. O jogo está publicado: o link fica no site." },
+        { "id": "ciclo-trigonometrico",
+          "contexto": "Desafio 360°: um ciclo trigonométrico interativo para estudantes de uma escola pública.",
+          "aprendizagens": "Ângulos notáveis, graus e radianos, seno, cosseno e tangente; e pensar como professor.",
+          "competencias": "Modelar fenômenos periódicos e criar material didático.",
+          "importancia": "Sai da sala de aula: vai ser doado, e alguém vai aprender com o que nós criamos.",
+          "nota": "Passou por ideação, protótipo com material reciclado, testes e entrega. O ciclo interativo também virou site (link no site)." }
+      ]
+    },
+    {
+      "area": "linguagens",
+      "atividades": [
+        { "id": "manifesto-do-fio-sintetico",
+          "contexto": "Em grupo, um videomanifesto sobre a perda da autenticidade, no estilo dos manifestos modernistas.",
+          "aprendizagens": "Argumentar com linguagem crítica e criativa e adaptar uma forma literária a um tema atual.",
+          "competencias": "Leitura crítica e produção audiovisual.",
+          "importancia": "Mostrou que dá para falar de um tema sério de um jeito diferente.",
+          "nota": "O nome completo: \"Manifesto do Fio Sintético ou A Morte da Autenticidade\". O vídeo abre no site." },
+        { "id": "redacao-enem-leitura-critica",
+          "imagem": "conteudo/atividades/redacao-enem-leitura-critica/folha.webp",
+          "contexto": "Redação no modelo ENEM sobre a leitura crítica numa sociedade de informação acelerada.",
+          "aprendizagens": "A estrutura dissertativo-argumentativa, o repertório e a proposta de intervenção.",
+          "competencias": "As cinco competências da redação do ENEM.",
+          "importancia": "Nota 800, acima da média de 698 do tema.",
+          "nota": "Conte a evolução: da redação do RED1000, no 2º trimestre, à nota 800 no 3º." }
+      ]
+    },
+    {
+      "area": "natureza",
+      "atividades": [
+        { "id": "saude-em-foco",
+          "contexto": "Um painel científico em grupo sobre meio ambiente e saúde; meu grupo fez a introdução.",
+          "aprendizagens": "Pesquisa, organização de informações e comunicação científica.",
+          "competencias": "Investigação científica e leitura de dados.",
+          "importancia": "Apresentar ciência para outras pessoas, como hoje.",
+          "nota": "Diga qual tema a introdução apresentava." },
+        { "id": "oleos-essenciais-ebook",
+          "contexto": "A extração do óleo essencial de uma planta e um e-book do grupo sobre ela.",
+          "aprendizagens": "Relacionar a planta às substâncias do óleo e registrar o experimento com fotos.",
+          "competencias": "Experimentação e modelos em química orgânica.",
+          "importancia": "Juntou experimento de verdade e produção de material digital.",
+          "nota": "Diga qual planta vocês escolheram e uma substância do óleo." }
+      ]
+    }
+  ],
+  "tecnico": {
+    "olho": "Área técnica e STEAM",
+    "atividades": [
+      { "id": "hackathon-tech-sc",
+        "porque": "Vencedor da nossa unidade, depois do Top 5 da escola, num desafio real do Tech SC, da NSC TV.",
+        "aprendizagens": "Entender quem patrocina e quem participa, entregar todo dia com mentorias e construir o site.",
+        "competencias": "Trabalho em equipe com prazo curto e desenvolvimento web.",
+        "tempo": 55,
+        "nota": "O desafio: conectar os interesses dos jovens às marcas que poderiam patrocinar tecnologia na TV. O site e o código estão nos links." },
+      { "id": "grand-prix-senai-2026",
+        "porque": "Um desafio real da Vale: roteirização em tempo real no Porto Ponta da Madeira.",
+        "aprendizagens": "Inovação aberta, banco de dados, Lean Canvas, protótipo e pitch.",
+        "competencias": "Modelagem de dados, inovação e comunicação.",
+        "tempo": 50,
+        "nota": "Equipe Café, Caos e Confusão. Se perguntarem de IoT, fale do Sistema Sente (está no site, no Técnico)." }
+    ]
+  },
+  "reflexao": {
+    "olho": "Reflexão",
+    "titulo": "O que mudou",
+    "marcos": [
+      { "quando": "1º ano · 2024", "o_que": "Hackatec: o primeiro hackathon" },
+      { "quando": "2026 · 1º tri", "o_que": "Grand Prix SENAI: um desafio real da Vale" },
+      { "quando": "2026 · 2º tri", "o_que": "Redação do RED1000" },
+      { "quando": "2026 · 3º tri", "o_que": "Hackathon Tech SC, vencedor da unidade, e redação nota 800" }
+    ],
+    "frase": "Do primeiro hackathon a projetos que saem da sala de aula.",
+    "tempo": 45,
+    "nota": "Autoavaliação, com as suas palavras: o que foi mais difícil e o que mudou em você."
+  },
+  "fim": {
+    "titulo": "Obrigado",
+    "linha": "Perguntas?",
+    "tempo": 10,
+    "nota": "Prováveis: por que um jogo; qual atividade mais marcou; como o técnico conversa com as outras áreas; o que faria diferente; e depois do ensino médio. A tecla G mostra todas as telas, para voltar a uma atividade."
+  }
+}

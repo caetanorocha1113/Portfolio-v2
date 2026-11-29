@@ -52,6 +52,8 @@
     let buracoX = V.x + V.w - 560, acima = V, fundoMax = 0, dir = -1, base = 0, ultima = null;
     V.buracosChao.push([buracoX - BURACO / 2, buracoX + BURACO / 2]);
     bancos.push({ reg: 0, sala: V.id, fx: .48 });
+    /* o lugar de cada morador na vila (js/08d-moradores.js): os enfeites não ocupam esses pontos */
+    V.pontos = { mestre: .2, anciao: .445, banco: .48, loja: .64, larvas: .78 };
     /* porão secreto à esquerda da vila, atrás de uma parede falsa */
     const SV = add(novaSala('segredo', 0, V.x - 1150, -600, 1150, 600));
     liga(SV, V, 1); SV.secreta = true;
@@ -232,20 +234,21 @@
 
   /* lugares para enfeites (o desenho de cada tema decide o que vai em cada um) e para a frente desfocada */
   function vagas(s, r) {
-    const V = s.vagas, perto = x => s.buracosChao.some(([a, b]) => x > a - 70 && x < b + 70) || (s.abismo && x > s.abismo[0] - 40 && x < s.abismo[1] + 40);
+    const V = s.vagas, perto = x => s.buracosChao.some(([a, b]) => x > a - 70 && x < b + 70) || (s.abismo && x > s.abismo[0] - 40 && x < s.abismo[1] + 40),
+      reservado = x => !!s.pontos && Object.values(s.pontos).some(f => Math.abs(x - (s.x + s.w * f)) < 230);
     const margem = 90;
     /* um ou dois marcos grandes nos salões e na vila */
     if (s.tipo === 'salao' || s.tipo === 'vila' || s.tipo === 'fim' || s.tipo === 'camara' || s.tipo === 'galeria' || s.tipo === 'gruta' || s.tipo === 'mirante' || s.tipo === 'portal') {
       const q = s.tipo === 'vila' ? 4 : s.tipo === 'salao' || s.tipo === 'galeria' ? 3 : s.tipo === 'camara' ? 2 : 1;
       for (let k = 0; k < q; k++) {
         const x = s.x + s.w * (.12 + .76 * (k + .2 + r() * .6) / q);
-        if (perto(x) || x < s.x + (s.ligE ? 420 : 200) || x > s.x + s.w - (s.ligD ? 420 : 200)) continue;
+        if (perto(x) || reservado(x) || x < s.x + (s.ligE ? 420 : 200) || x > s.x + s.w - (s.ligD ? 420 : 200)) continue;
         const c = chaoEm(s, x); if (c !== c) continue;
         V.push({ tipo: 'grande', x, y: c, s: .85 + r() * .35, seed: (r() * 1e9) | 0 });
       }
     }
     for (let x = s.x + margem + r() * 160; x < s.x + s.w - margem; x += 170 + r() * 190) {
-      if (perto(x)) continue;
+      if (perto(x) || reservado(x)) continue;
       const c = chaoEm(s, x); if (c !== c) continue;
       V.push({ tipo: 'chao', x, y: c, s: .7 + r() * .6, seed: (r() * 1e9) | 0 });
     }

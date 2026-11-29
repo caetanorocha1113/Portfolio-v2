@@ -175,8 +175,8 @@ function lerAchado(){const o=ultimoAchado;if(!o)return;fecharAchado();ultimoAcha
 function abrirPainelArea(j){const m=document.getElementById('painelJogo');if(!m||!CONTEUDO.painelArea)return;const corpo=m.querySelector('.pj-corpo');corpo.textContent='';
   corpo.append(j==='trajetoria'?CONTEUDO.painelTrajetoria():CONTEUDO.painelArea(j));m.hidden=false;paused=true;sfx('coleta',.6);m.querySelector('.x').focus()}
 {const m=document.getElementById('painelJogo');if(m){m.querySelector('.x').onclick=()=>closePanels();m.addEventListener('click',e=>{if(e.target===m)closePanels()})}}
-/* o detalhe de uma atividade pausa o jogo enquanto está aberto */
-new MutationObserver(()=>{const ab=document.documentElement.classList.contains('detalhe-aberto');if(MODE!=='play')return;
+/* o detalhe de uma atividade (ou as telas da apresentação, js/08f-apresentacao.js) pausa o jogo enquanto está aberto */
+new MutationObserver(()=>{const cl=document.documentElement.classList,ab=cl.contains('detalhe-aberto')||cl.contains('apresentando');if(MODE!=='play')return;
   if(ab)paused=true;else if([document.getElementById('painelJogo'),document.getElementById('ovoModal'),document.getElementById('powModal'),document.getElementById('guide'),document.getElementById('mPainel')].every(m=>!m||m.hidden))paused=false}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
 
 /* ---------- easter eggs ---------- */

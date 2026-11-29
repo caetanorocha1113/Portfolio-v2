@@ -61,8 +61,17 @@ async function loadCustomEnemies(note){const js=await probeJSON('inimigos/inimig
     note('Inimigos',nome,placed>0,`${placed} em ${regions.map(([i,q])=>secs[i].id+'×'+q).join(', ')||'—'} · ${d.comportamento||'andar'} · `+Object.entries(anims).map(([k,a])=>k+' '+a.frames.length).join(', '))}))}
 /* one frame from a PNG: finds the drawing inside the image and anchors it by the feet,
    so frames cropped tight or with spare transparent space line up the same way */
+/* alguns recortes (os de recursos/personagem/outros) vêm com a moldura de guia da ferramenta que os separou: linhas retas
+   de vermelho puro que atravessam meio quadro ou mais. Elas saem antes de medir e de desenhar (o arquivo fica como está).
+   Uma linha assim sempre cruza um dos quartos do quadro: sem vermelho puro neles, nada a fazer. */
+function tirarGuias(d,W,H){const puro=i=>d[i]>=245&&d[i+1]<=12&&d[i+2]<=12&&d[i+3]>200;let ve=false;
+  for(const f of[.25,.5,.75]){const cx=Math.min(W-1,Math.floor(W*f)),cy=Math.min(H-1,Math.floor(H*f));for(let y=0;y<H&&!ve;y++)if(puro((y*W+cx)*4))ve=true;for(let xx=0;xx<W&&!ve;xx++)if(puro((cy*W+xx)*4))ve=true}
+  if(!ve)return false;let tirou=false;
+  for(let y=0;y<H;y++){let n=0;for(let xx=0;xx<W;xx++)if(puro((y*W+xx)*4))n++;if(n>=W*.5)for(let xx=0;xx<W;xx++){const i=(y*W+xx)*4;if(puro(i)){d[i+3]=0;tirou=true}}}
+  for(let xx=0;xx<W;xx++){let n=0;for(let y=0;y<H;y++)if(puro((y*W+xx)*4))n++;if(n>=H*.5)for(let y=0;y<H;y++){const i=(y*W+xx)*4;if(puro(i)){d[i+3]=0;tirou=true}}}
+  return tirou}
 async function frameFromBlob(blob){const img=await blobImg(blob),W=img.width,H=img.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
-  const d=x.getImageData(0,0,W,H).data;let t=H,b=-1,l=W,r=-1,st=H,sb=-1,sl=W,sr=-1;for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const a=d[(y*W+xx)*4+3];if(a>16){if(y<t)t=y;if(y>b)b=y;if(xx<l)l=xx;if(xx>r)r=xx;if(a>128){if(y<st)st=y;if(y>sb)sb=y;if(xx<sl)sl=xx;if(xx>sr)sr=xx}}}
+  const dados=x.getImageData(0,0,W,H),d=dados.data,limpo=tirarGuias(d,W,H);if(limpo)x.putImageData(dados,0,0);let t=H,b=-1,l=W,r=-1,st=H,sb=-1,sl=W,sr=-1;for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const a=d[(y*W+xx)*4+3];if(a>16){if(y<t)t=y;if(y>b)b=y;if(xx<l)l=xx;if(xx>r)r=xx;if(a>128){if(y<st)st=y;if(y>sb)sb=y;if(xx<sl)sl=xx;if(xx>sr)sr=xx}}}
   if(b<0)return null;const yA=b-Math.max(1,Math.round((b-t+1)*.2));let sx=0,n=0;for(let y=yA;y<=b;y++)for(let xx=l;xx<=r;xx++)if(d[(y*W+xx)*4+3]>16){sx+=xx;n++}
   /* o miolo: a parte cheia do desenho. Colunas e linhas com pouca tinta (rastros de investida, arcos de golpe, fios, lâminas finas)
      ficam de fora; é o corpo de verdade, usado para "leva golpe" e para cortar o rastro de quem machuca (js/08c-chefes.js) */
@@ -71,7 +80,7 @@ async function frameFromBlob(blob){const img=await blobImg(blob),W=img.width,H=i
     for(let y=st;y<=sb;y++)for(let xx=sl+c0;xx<=sl+c1;xx++)if(d[(y*W+xx)*4+3]>128)row[y-st]++;
     let mr=0;for(const v of row)if(v>mr)mr=v;let r0=0,r1=ch-1;while(r0<ch-1&&row[r0]<mr*.18)r0++;while(r1>r0&&row[r1]<mr*.18)r1--;
     nucleo=[(sl+c0)/W,(st+r0)/H,(sl+c1+1)/W,(st+r1+1)/H]}
-  const fx=n?sx/n+.5:(l+r+1)/2;return frameOf({img,sw:W,sh:H,tw:W,th:H,w:W,h:H,px:fx/W,py:(b+1)/H,cx:(l+r+1)/2/W,cy:(t+b+1)/2/H,oh:b-t+1,ow:r-l+1,solido:sb<0?null:[sl/W,st/H,(sr+1)/W,(sb+1)/H],nucleo})}
+  const fx=n?sx/n+.5:(l+r+1)/2;return frameOf({img:limpo?c:img,sw:W,sh:H,tw:W,th:H,w:W,h:H,px:fx/W,py:(b+1)/H,cx:(l+r+1)/2/W,cy:(t+b+1)/2/H,oh:b-t+1,ow:r-l+1,solido:sb<0?null:[sl/W,st/H,(sr+1)/W,(sb+1)/H],nucleo})}
 /* counts the non-empty frames in each row of a sprite sheet */
 function sheetScan(img,fw,fh){try{const W=img.width,H=img.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
   const d=x.getImageData(0,0,W,H).data,cols=Math.max(1,Math.floor(W/fw)),rows=Math.max(1,Math.floor(H/fh)),out=[];
@@ -131,6 +140,13 @@ async function loadFolder(){const note=(grupo,arquivo,ok,nota)=>FOLDER.push({gru
   if(typeof carregarFichasMoradores==='function')jobs.push(carregarFichasMoradores());
   if(typeof carregarBancos==='function')jobs.push(carregarBancos());
   jobs.push(carregarHud(note));
+  /* a magia para frente: a arte do espírito (personagem/outros/Icon_HK_Vengeful_Spirit_Art.png). Só o projétil é recortado
+     (a metade direita da imagem, sem o viajante); sem o arquivo, o espírito desenhado em código continua (js/08b-poderes.js) */
+  jobs.push((async()=>{const f='personagem/outros/Icon_HK_Vengeful_Spirit_Art.png';if(INDEX_SET&&!INDEX_SET.has(f))return;const b=await grab(f);if(!b)return;
+    try{const img=await blobImg(b),W=img.width,H=img.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
+      const d=x.getImageData(0,0,W,H).data,x0=Math.floor(W*.4);let l=W,r=-1,t=H,bb=-1;for(let y=0;y<H;y++)for(let xx=x0;xx<W;xx++)if(d[(y*W+xx)*4+3]>14){if(xx<l)l=xx;if(xx>r)r=xx;if(y<t)t=y;if(y>bb)bb=y}
+      if(r<0)return;const cv=document.createElement('canvas');cv.width=r-l+1;cv.height=bb-t+1;cv.getContext('2d').drawImage(c,l,t,cv.width,cv.height,0,0,cv.width,cv.height);
+      ASSETS.magiaArte={cv,w:cv.width,h:cv.height};note('Personagem',f,true,'o desenho da magia para frente')}catch(e){note('Personagem',f,false,'não consegui ler a imagem')}})());
   CARGA.total=jobs.length+1;CARGA.feitos=1;for(const j of jobs)Promise.resolve(j).then(()=>{CARGA.feitos++},()=>{CARGA.feitos++});
   await Promise.all(jobs);
   carregarSonsPasta(note).then(()=>renderFolderStatus());

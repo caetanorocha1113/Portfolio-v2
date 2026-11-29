@@ -9,8 +9,8 @@ function falhaMotor(parte,e){const msg=(e&&e.message)||String(e),k=parte+': '+ms
 function protegido(parte,f){try{return f()}catch(e){falhaMotor(parte,e)}}
 function frame(now){
   requestAnimationFrame(frame);
-  /* while the opening covers the screen, the world waits (the opening stays smooth) */
-  if(document.documentElement.classList.contains('abertura-cobrindo')){last=now;return}
+  /* while the opening (or the presentation, js/08f-apresentacao.js) covers the screen, the world waits */
+  const cobre=document.documentElement.classList;if(cobre.contains('abertura-cobrindo')||cobre.contains('apresentando')){last=now;return}
   QUADROS++;
   const dt=Math.min(.05,(now-last)/1000)*(typeof CRIADOR!=='undefined'?CRIADOR.tempo:1);last=now;T+=dt;
   const cur=clamp(protegido('jogo',()=>game(dt))|0,0,REGS.length-1);

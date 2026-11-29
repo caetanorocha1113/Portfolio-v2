@@ -623,22 +623,12 @@
     mural: 'M3 4h8v7H3zM13 4h8v4h-8zM13 10h8v10h-8zM3 13h8v7H3z',
     outro: 'M14 3h7v7M21 3l-9 9M19 14v7H3V5h7'
   };
-  /* o trabalho embutido: só carrega quando a pessoa clica (o detalhe abre rápido e nada de fora carrega sem pedir) */
+  /* o trabalho embutido: já abre carregado no detalhe (pedido do dono); a miniatura fica atrás enquanto ele carrega */
   function visualizador(atv) {
     const e = atv.embed, fundo = miniaturaDe(atv);
-    const caixa = el('div', { class: 'det-ver det-ver-' + e.tipo });
-    const botao = el('button', { type: 'button', class: 'det-ver-b', onclick: () => {
-      const fr = el('iframe', { src: e.src, title: texto(atv.titulo) + (e.origem ? ' (' + e.origem + ')' : ''), allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' });
-      caixa.textContent = '';
-      caixa.classList.add('carregado');
-      caixa.append(fr);
-      fr.focus({ preventScroll: true });
-    } },
-      fundo ? el('img', { class: 'det-ver-fundo', src: fundo, alt: '', loading: 'lazy', decoding: 'async', onerror() { this.remove(); } }) : null,
-      el('span', { class: 'det-ver-ic', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24"><path d="' + (ICONE_VER[e.tipo] || ICONE_VER.outro) + '"/></svg>' }),
-      el('span', { class: 'det-ver-t' }, ROTULO_VER[e.tipo] || ROTULO_VER.outro),
-      e.origem ? el('small', null, 'abre o ' + e.origem + ' dentro da página') : null);
-    caixa.append(botao);
+    const caixa = el('div', { class: 'det-ver det-ver-' + e.tipo + ' carregado' });
+    if (fundo) caixa.style.backgroundImage = 'url("' + String(fundo).replace(/"/g, '%22') + '")';
+    caixa.append(el('iframe', { src: e.src, title: texto(atv.titulo) + (e.origem ? ' (' + e.origem + ')' : ''), loading: 'lazy', allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' }));
     return caixa;
   }
   function blocoCodigo(c) {
@@ -758,7 +748,7 @@
   }
 
   /* ---------- motor (cenários e jogo) ---------- */
-  const MOTOR = ['js/01-base.js', 'js/02-regioes.js', 'js/02b-salas.js', 'js/02d-enfeites.js', 'js/03-cenario.js', 'js/03b-hud.js', 'js/03c-vivos.js', 'js/04-jogo.js', 'js/04c-inimigos.js', 'js/04b-segredos.js', 'js/05-audio.js', 'js/05b-sons.js', 'js/06-loop.js', 'js/07-interface.js', 'js/07b-controle.js', 'js/08-pasta-recursos.js', 'js/08b-poderes.js', 'js/08c-chefes.js', 'js/08d-moradores.js', 'js/08e-criador.js', 'js/08f-roteiro.js', 'js/09-inicio.js'];
+  const MOTOR = ['js/01-base.js', 'js/02-regioes.js', 'js/02b-salas.js', 'js/02d-enfeites.js', 'js/03-cenario.js', 'js/03b-hud.js', 'js/03c-vivos.js', 'js/04-jogo.js', 'js/04c-inimigos.js', 'js/04b-segredos.js', 'js/05-audio.js', 'js/05b-sons.js', 'js/06-loop.js', 'js/07-interface.js', 'js/07b-controle.js', 'js/08-pasta-recursos.js', 'js/08b-poderes.js', 'js/08c-chefes.js', 'js/08d-moradores.js', 'js/08e-criador.js', 'js/08f-apresentacao.js', 'js/09-inicio.js'];
   function carregarMotor() {
     for (const src of MOTOR) {
       const s = document.createElement('script');
@@ -775,7 +765,8 @@
     let antes = -1, parado = 0;
     const id = setInterval(() => {
       if (avisoFeito) { clearInterval(id); return; }
-      if (document.hidden || raiz.classList.contains('abertura-cobrindo')) { parado = 0; return; }
+      /* com a abertura ou as telas da apresentação (js/08f-apresentacao.js) na frente, o mundo espera de propósito */
+      if (document.hidden || raiz.classList.contains('abertura-cobrindo') || raiz.classList.contains('apresentando')) { parado = 0; return; }
       if (!raiz.classList.contains('motor-pronto')) {
         if (performance.now() - inicio > 15000) avisoMotor('o motor não terminou de carregar');
         return;
