@@ -53,7 +53,7 @@ function detalharAqui(b){const X=b.bx*BLOCO,Y=b.by*BLOCO,ss=salasPerto(X,Y,BLOCO
   try{pintarBloco(c,X,Y,BLOCO,RS,ss,false);postFX(cv,c,RS,'meio',b.bx*73+b.by*131+999,ss[0]?VARIANTE[ss[0].regiao]:0)}catch(e){console.warn('bloco',e)}
   b.img=cv;b.pronto=true;b.rapido=null}
 /* ---------- far and near background of each room (bigger than the room, so parallax never shows an edge) ---------- */
-const fundos=new Map(),FUNDOS_MAX=20;
+const fundos=new Map(),FUNDOS_MAX=26,FUNDO_VISTO=new Set();
 /* quanto da vista ainda espera o pintor (o aviso "Pintando o cenário…", js/07-interface.js) */
 let FALTA_PINTAR=0,FALTA_FUNDO=false;
 function limparFundos(){fundos.forEach(f=>{for(const k of['longe','perto'])if(f[k]&&f[k].bmp&&f[k].bmp.close)f[k].bmp.close()});fundos.clear();fundoEmVoo=0}
@@ -95,10 +95,26 @@ function desenharMundo(trabalhar){const W=mcv.width,H=mcv.height,Z=ZOOM*FD;usoTi
     /* tira do recorte o interior das outras salas visíveis que caem dentro desta margem (regra par-ímpar) */
     for(const o of vis){if(o===s)continue;let[ox,oy,ow,oh]=exato(o);const ax=Math.max(ox,sx),ay=Math.max(oy,sy),bx=Math.min(ox+ow,sx+sw),by=Math.min(oy+oh,sy+sh);if(bx>ax&&by>ay)mc.rect(ax,ay,bx-ax,by-ay)}
     mc.clip('evenodd');
-    const aF=f.pronto?(f.prontoEm?Math.min(1,(agora-f.prontoEm)/450):1):0;
+    const lento=FUNDO_VISTO.has(s.id)?140:450,aF=f.pronto?(f.prontoEm?Math.min(1,(agora-f.prontoEm)/lento):1):0;if(aF>=1)FUNDO_VISTO.add(s.id);
     if(aF<1){const P=REG[TEMA[s.regiao]].p,g=mc.createLinearGradient(0,sy,0,sy+sh);g.addColorStop(0,P.top);g.addColorStop(1,P.bot||P.far);mc.fillStyle=g;mc.fillRect(sx,sy,sw,sh)}
     if(aF>0){mc.globalAlpha=aF;desenharFundoSala(s,'longe',PAR_LONGE,W,H,Z);desenharFundoSala(s,'perto',PAR_PERTO,W,H,Z);mc.globalAlpha=1}
     mc.restore()}
+  /* emenda suave: onde duas salas visíveis se encostam, o fundo de cada uma entra um pouco na outra e some aos poucos
+     (antes ficava uma linha reta onde os dois fundos, com paralaxe diferente, se encontravam) */
+  const FAIXA=150,PASSOS=5;
+  for(const A of vis){const fa=fundos.get(A.id);if(!fa||!fa.pronto)continue;const aA=fa.prontoEm?Math.min(1,(agora-fa.prontoEm)/140):1;
+    for(const B of vis){if(A===B)continue;let bd=null;
+      const sobreY=()=>[Math.max(A.y,B.y),Math.min(A.y+A.h,B.y+B.h)],sobreX=()=>[Math.max(A.x,B.x),Math.min(A.x+A.w,B.x+B.w)];
+      if(Math.abs(A.x+A.w-B.x)<4){const[y0,y1]=sobreY();if(y1-y0>40)bd={x0:B.x,y0,x1:B.x+FAIXA,y1,eixo:'x',d:1}}
+      else if(Math.abs(B.x+B.w-A.x)<4){const[y0,y1]=sobreY();if(y1-y0>40)bd={x0:B.x+B.w-FAIXA,y0,x1:B.x+B.w,y1,eixo:'x',d:-1}}
+      else if(Math.abs(A.y+A.h-B.y)<4){const[x0,x1]=sobreX();if(x1-x0>40)bd={x0,y0:B.y,x1,y1:B.y+FAIXA,eixo:'y',d:1}}
+      else if(Math.abs(B.y+B.h-A.y)<4){const[x0,x1]=sobreX();if(x1-x0>40)bd={x0,y0:B.y+B.h-FAIXA,x1,y1:B.y+B.h,eixo:'y',d:-1}}
+      if(!bd)continue;
+      for(let k=0;k<PASSOS;k++){const u0=k/PASSOS,u1=(k+1)/PASSOS,a=(1-(k+.5)/PASSOS)*.85*aA;let X0=bd.x0,X1=bd.x1,Y0=bd.y0,Y1=bd.y1;
+        if(bd.eixo==='x'){if(bd.d>0){X0=bd.x0+FAIXA*u0;X1=bd.x0+FAIXA*u1}else{X1=bd.x1-FAIXA*u0;X0=bd.x1-FAIXA*u1}}else{if(bd.d>0){Y0=bd.y0+FAIXA*u0;Y1=bd.y0+FAIXA*u1}else{Y1=bd.y1-FAIXA*u0;Y0=bd.y1-FAIXA*u1}}
+        mc.save();mc.beginPath();mc.rect(Math.round((X0-CAM.x)*Z+W/2),Math.round((Y0-CAM.y)*Z+H/2),Math.ceil((X1-X0)*Z)+1,Math.ceil((Y1-Y0)*Z)+1);mc.clip();mc.globalAlpha=a;
+        desenharFundoSala(A,'longe',PAR_LONGE,W,H,Z);desenharFundoSala(A,'perto',PAR_PERTO,W,H,Z);mc.restore()}}}
+  mc.globalAlpha=1;
   const bx0=Math.floor(x0/BLOCO),bx1=Math.floor(x1/BLOCO),by0=Math.floor(y0/BLOCO),by1=Math.floor(y1/BLOCO);let nb=0,nf=0;
   FALTA_FUNDO=vis.some(s=>{const f=fundos.get(s.id);return!f||!f.pronto});
   for(let by=by0;by<=by1;by++)for(let bx=bx0;bx<=bx1;bx++){const b=blocoEm(bx,by),img=b.pronto?b.img:provisorio(b);nb++;if(!b.pronto)nf++;const px=Math.round((bx*BLOCO-CAM.x)*Z+W/2),py=Math.round((by*BLOCO-CAM.y)*Z+H/2),

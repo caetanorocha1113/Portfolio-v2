@@ -205,8 +205,9 @@
   function plataformas(s, r) {
     const P = s.plataformas, longe = (x, folga) => !s.buracosChao.some(([a, b]) => x > a - folga && x < b + folga) && x > s.x + (s.ligE ? 380 : 160) && x < s.x + s.w - (s.ligD ? 380 : 160);
     if (s.tipo === 'poco') {
-      const base = s.y + s.h;
-      for (let y = s.y + 175, k = 0; y < base - 140; y += 165, k++) P.push({ x: s.x + s.w * (k % 2 ? .7 : .3), y, w: 150 });
+      /* degraus por igual, do chão até a boca do poço: dá para subir de volta só com o pulo simples */
+      const base = s.y + s.h, topo = s.y + 150, n = Math.max(1, Math.ceil((base - 150 - topo) / 165));
+      for (let k = 0; k <= n; k++) P.push({ x: s.x + s.w * (k % 2 ? .3 : .7), y: Math.round(base - 150 - (base - 150 - topo) * k / n), w: 150 });
     } else if (s.tipo === 'salao' || s.tipo === 'camara' || s.tipo === 'fim' || s.tipo === 'galeria') {
       const q = s.tipo === 'salao' || s.tipo === 'galeria' ? 4 : 3;
       for (let k = 0; k < q; k++) {
@@ -216,17 +217,17 @@
         if (c !== c) continue;
         P.push({ x, y: Math.round(c - (190 + r() * 160)), w: Math.round(140 + r() * 90) });
       }
-    } else if (s.tipo === 'gruta') {
-      const [a, b] = s.buracosTeto[0], cx = (a + b) / 2, base = s.y + s.h;
-      P.push({ x: cx - 190, y: base - 170, w: 150 }, { x: cx + 170, y: base - 335, w: 150 }, { x: cx - 40, y: base - 505, w: 170 });
     }
-    /* degraus até o buraco do mirante, no teto do salão */
-    if (s.tipo === 'salao' && s.mirante) {
-      for (let i = P.length - 1; i >= 0; i--) if (Math.abs(P[i].x - s.mirante) < 330) P.splice(i, 1);
-      const c = chaoEm(s, s.mirante);
-      const piso = c === c ? c : s.y + s.h;
-      for (let k = 1, y = piso - 205; y > s.y + 150; k++, y -= 205) P.push({ x: s.mirante + (k % 2 ? -150 : 150), y: Math.round(y), w: 150 });
-    }
+    /* degraus até cada buraco no teto (o mirante em cima do salão, a câmara em cima da galeria): sempre dá para subir de volta.
+       Por igual, no máximo 170 de um para o outro (o pulo simples alcança 209), e o último perto da boca do buraco.
+       Antes a galeria não tinha degraus: quem caía nela (o caminho das salas secretas, como a câmara do π) não voltava */
+    const escada = cx => {
+      for (let i = P.length - 1; i >= 0; i--) if (Math.abs(P[i].x - cx) < 330) P.splice(i, 1);
+      const c = chaoEm(s, cx), piso = c === c ? c : s.y + s.h, topo = s.y + 145, n = Math.max(1, Math.ceil((piso - 150 - topo) / 155));
+      for (let k = 0; k <= n; k++) { const y = Math.round(piso - 150 - (piso - 150 - topo) * k / n), ult = k === n; P.push({ x: cx + (k % 2 ? -1 : 1) * (ult ? 80 : 100), y, w: 150 }) }
+    };
+    if (s.tipo === 'salao' && s.mirante) escada(s.mirante);
+    if (s.tipo === 'galeria' || s.tipo === 'gruta') for (const [a, b] of s.buracosTeto) escada((a + b) / 2);
   }
 
   /* lugares para enfeites (o desenho de cada tema decide o que vai em cada um) e para a frente desfocada */

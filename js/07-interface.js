@@ -174,7 +174,7 @@ pasta:['Pasta recursos',`<h4>Colocar arquivos sem configurar nada</h4>
 <p>Publicado (GitHub Pages) ou rodando no seu computador, o site procura arquivos com nomes fixos dentro de <code>recursos/</code>. O índice <code>recursos/indice.json</code>, gerado sozinho pelo GitHub, diz o que existe; a lista no fim desta aba mostra o que foi encontrado e o que falta.</p>
 <div class="tw"><table><tr><th>Pasta</th><th>Nomes dos arquivos</th><th>Formatos</th></tr>
 <tr><td>fontes/</td><td>titulo, texto</td><td>.woff2 .woff .ttf .otf</td></tr>
-<tr><td>personagem/</td><td>uma pasta por animação (idle/, run/…) ou a lista <code>files</code> do <code>settings.json</code></td><td>.png</td></tr>
+<tr><td>personagem/</td><td>uma pasta por animação (idle/, run/…) ou a lista <code>files</code> do <code>settings.json</code> No <code>settings.json</code>, <code>folders</code> aponta uma animação para uma pasta inteira (o banco e as asas do salto duplo usam a pasta <code>outros/</code>).</td><td>.png</td></tr>
 <tr><td>inimigos/</td><td><code>inimigos.json</code> + uma pasta por inimigo; ou besouro, mosca, saltador, aranha, sentinela, pendente, agua-viva</td><td>.png .webp</td></tr>
 <tr><td>Bosses/</td><td><code>chefes.json</code> + uma pasta por Guardião (uma subpasta por animação). Cada um diz a matéria, o jeito de lutar, a vida e a música</td><td>.png</td></tr>
 <tr><td>NPCs/</td><td><code>npcs.json</code> + uma pasta por morador; as falas ficam no json</td><td>.png</td></tr>
@@ -274,24 +274,22 @@ function showTab(k){if(!GUIDE[k])k='comeco';$('gbody').innerHTML=GUIDE[k][1];if(
 
 
 
-/* ---------- carregando: um círculo de tinta que se desenha sozinho e uma frase curta, enquanto falta alguma coisa ----------
-   No modo Jogo, antes do viajante: a tela escurece com a barra da carga da pasta. Depois, um aviso pequeno embaixo quando
-   o cenário ainda está sendo pintado, quando um Guardião está carregando ou quando a música ainda não chegou. */
+/* ---------- carregando: só quando a tela ainda está vazia (o viajante não chegou ou nada da vista foi pintado) ----------
+   Uma máscara pequena de tinta que se desenha e se apaga, com "carregando" embaixo e um fio que cresce com a carga da pasta.
+   Sem véu escuro e sem aviso durante o jogo: o cenário entra suave sozinho (js/03-cenario.js). */
 const CARREGA=(()=>{const el=document.createElement('div');el.className='carregando';el.id='carregando';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.hidden=true;
-  el.innerHTML='<svg class="cg-tinta" viewBox="0 0 48 48" aria-hidden="true"><path class="cg-aro" d="M24 6.5c9.6-.4 17.3 7.6 17.4 17.4.1 9.9-7.6 17.7-17.5 17.6C14.2 41.4 6.4 33.8 6.6 24 6.8 14.4 14.5 6.9 24 6.5"/><path class="cg-traco" pathLength="1" d="M24 6.5c9.6-.4 17.3 7.6 17.4 17.4.1 9.9-7.6 17.7-17.5 17.6C14.2 41.4 6.4 33.8 6.6 24 6.8 14.4 14.5 6.9 24 6.5"/></svg><span class="cg-txt"></span><span class="cg-barra" hidden><i></i></span>';
-  document.body.appendChild(el);let atual='',desde=0,saindo=0;const tx=el.querySelector('.cg-txt'),br=el.querySelector('.cg-barra');
-  function estado(){if(document.documentElement.classList.contains('abertura-cobrindo'))return null;const jogo=MODE==='play';
-    if(jogo&&!HERO_PRONTO)return{t:'Preparando o viajante…',grande:true,p:typeof CARGA!=='undefined'&&CARGA.total?CARGA.feitos/CARGA.total:null};
-    if(jogo&&typeof CHEFES!=='undefined'){const sa=WORLD.salaEm(PL.x,PL.y-40);if(sa&&(sa.tipo==='arena'||sa.tipo==='antessala')&&CHEFES.some(b=>b.carregando&&b.reg===sa.regiao))return{t:'O Guardião desperta…',espera:250}}
-    if(typeof FALTA_PINTAR!=='undefined'&&(FALTA_PINTAR>.2||(jogo&&FALTA_FUNDO)))return{t:'Pintando o cenário…',espera:420};
-    if(MUS.playing){const tr=curTrack();if(tr&&tr.el&&!tr.builtin&&tr.el.readyState<3&&!tr.el.ended)return{t:'Carregando a música…',espera:700}}
+  el.innerHTML='<svg class="cg-mascara" viewBox="0 0 40 50" aria-hidden="true"><path class="cg-rosto" pathLength="1" d="M11.2 19.2C9 12.4 8.6 6.4 11 2.4c1.2 5 3.2 8.8 6.1 10.9 1-.2 1.9-.3 2.9-.3s1.9.1 2.9.3c2.9-2.1 4.9-5.9 6.1-10.9 2.4 4 2 10-.2 16.8 2.1 2.6 3.3 6 3.3 9.6C32.1 37.6 26.6 45.4 20 45.4S7.9 37.6 7.9 27.8c0-3.6 1.2-6.9 3.3-8.6z"/><ellipse class="cg-olho" cx="14.6" cy="29.2" rx="3.3" ry="4.9"/><ellipse class="cg-olho" cx="25.4" cy="29.2" rx="3.3" ry="4.9"/></svg><span class="cg-txt">carregando</span><span class="cg-fio" hidden><i></i></span>';
+  document.body.appendChild(el);let desde=0,saindo=0,prontoEm=0;const fio=el.querySelector('.cg-fio');
+  function precisa(){if(document.documentElement.classList.contains('abertura-cobrindo')||MODE!=='play')return null;
+    if(!HERO_PRONTO)return{p:typeof CARGA!=='undefined'&&CARGA.total?CARGA.feitos/CARGA.total:null};
+    /* logo depois de carregar (só nos primeiros segundos), se a vista ainda está quase toda sem pintura */
+    if(!prontoEm)prontoEm=performance.now();
+    if(performance.now()-prontoEm<9000&&typeof FALTA_PINTAR!=='undefined'&&FALTA_PINTAR>.9&&FALTA_FUNDO)return{espera:300};
     return null}
-  function quadro(){const s=estado(),agora=performance.now();
-    if(!s){atual='';if(!el.hidden&&!saindo){el.classList.remove('on');saindo=setTimeout(()=>{el.hidden=true;saindo=0},280)}return}
-    if(s.t!==atual){atual=s.t;desde=agora}
-    if(agora-desde<(s.espera||0))return;
+  function quadro(){const s=precisa(),agora=performance.now();
+    if(!s){desde=0;if(!el.hidden&&!saindo){el.classList.remove('on');saindo=setTimeout(()=>{el.hidden=true;saindo=0},420)}return}
+    if(!desde)desde=agora;if(agora-desde<(s.espera||0))return;
     if(saindo){clearTimeout(saindo);saindo=0}
     if(el.hidden){el.hidden=false;requestAnimationFrame(()=>el.classList.add('on'))}else el.classList.add('on');
-    el.classList.toggle('grande',!!s.grande);if(tx.textContent!==s.t)tx.textContent=s.t;
-    br.hidden=s.p==null;if(s.p!=null)br.firstChild.style.width=Math.round(Math.min(1,s.p)*100)+'%'}
+    fio.hidden=s.p==null;if(s.p!=null)fio.firstChild.style.transform='scaleX('+Math.min(1,Math.max(.04,s.p)).toFixed(3)+')'}
   return{quadro}})();

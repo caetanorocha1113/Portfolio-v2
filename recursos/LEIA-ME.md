@@ -103,6 +103,7 @@ Os efeitos são desenhados **centralizados** no ponto da ação.
 - `scale`: 1 = o desenho do `idle` com cerca de 84 px de altura numa tela de 1280 px. `ref_height` troca essa referência por uma altura fixa em px.
 - `fps`: velocidade de cada animação, pelo nome da pasta.
 - `loop`: força uma animação a tocar uma vez (`false`) ou em loop (`true`).
+- `files`: a lista exata de quadros de uma animação. `folders`: uma pasta inteira para uma animação, com os quadros na ordem dos nomes (o site usa `"sit": "outros/039.Sit"`, `"wake": "outros/043.Get Off"` e `"fx-double-jump": "outros/100.Double Jump Wings 2"`, da pasta `outros/`).
 - `pixel`: `true` para pixel art. `outline`: `true` desenha a linha de tinta do site em volta. `glow`: `true` acende um brilho de lanterna perto do personagem.
 - O arquivo precisa conter só o JSON. Se estiver quebrado, o Guia → Pasta recursos mostra a linha do erro.
 

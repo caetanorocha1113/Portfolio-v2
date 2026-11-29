@@ -4,6 +4,11 @@
   "pixel": false,
   "outline": false,
   "glow": true,
+  "folders": {
+    "sit": "outros/039.Sit",
+    "wake": "outros/043.Get Off",
+    "fx-double-jump": "outros/100.Double Jump Wings 2"
+  },
   "fps": {
     "idle": 8,
     "run": 14,
@@ -37,7 +42,10 @@
     "fx-superdash": 20,
     "fx-dive": 24,
     "fx-spell-up": 24,
-    "fx-heal": 16
+    "fx-heal": 16,
+    "sit": 12,
+    "wake": 14,
+    "fx-double-jump": 20
   },
   "loop": {
     "idle": true,
