@@ -165,6 +165,68 @@
             "H10 – Compreender as transformações no mundo do trabalho, geradas por mudanças na ordem econômica."
           ],
           "tags": []
+        },
+        {
+          "id": "guerra-fria-superpotencias",
+          "titulo": "Guerra Fria: as duas superpotências",
+          "disciplina": "História",
+          "trimestre": 3,
+          "tipo": "apresentação",
+          "resumo": "Uma apresentação no Canva sobre os conflitos, as disputas e os medos da Guerra Fria (1960–1980), aberta por John F. Kennedy.",
+          "descricao": "Para estudar o contexto mundial de 1960 a 1980, a turma leu uma reportagem sobre o medo da guerra nuclear e, em duplas ou trios, montou uma apresentação no Canva com uma estrutura definida.\n\nA apresentação traz um personagem de cada lado (o americano foi John F. Kennedy), um prédio que simboliza o risco de colapso nuclear, uma foto sobre as ditaduras apoiadas pelas superpotências, um atleta que simboliza a disputa ideológica no esporte, gráficos comparando a URSS e os EUA, uma arma criada na corrida armamentista, um mapa dos conflitos quentes e, no fim, um símbolo para cada país, com a conclusão da dupla.",
+          "imagens": [],
+          "embed": "https://www.canva.com/design/DAHbWrCdzZs/kzHmnrqbo0GdYof92LDe0A/view",
+          "links": [
+            {"rotulo": "Apresentação (Canva)", "url": "https://www.canva.com/design/DAHbWrCdzZs/kzHmnrqbo0GdYof92LDe0A/view"}
+          ],
+          "habilidades": [
+            "H28 – Analisar as diversas fontes de informação e a influência na formação da opinião do indivíduo e na construção da vida em sociedade.",
+            "H30 – Analisar as lutas sociais e conquistas obtidas no que se refere às mudanças nas legislações ou nas políticas públicas.",
+            "H32 – Relacionar ética, moral, cidadania e democracia na organização das sociedades.",
+            "H39 – Relacionar o papel das instituições sociais às soluções para problemas políticos, econômicos, sociais e ambientais no contexto da sociedade brasileira.",
+            "H40 – Analisar o processo de formação das instituições sociais e políticas, compreendendo seu papel na sociedade."
+          ],
+          "tags": ["Guerra Fria", "Corrida nuclear", "Ditaduras", "Esporte e política", "em dupla"]
+        },
+        {
+          "id": "nova-capital-do-brasil",
+          "titulo": "Uma nova capital para o Brasil",
+          "disciplina": ["História", "Geografia"],
+          "trimestre": 3,
+          "tipo": "projeto",
+          "resumo": "Depois de estudar a construção de Brasília, o projeto de uma nova capital: nome, lugar, planta da cidade e os prédios dos três poderes.",
+          "descricao": "A partir de um vídeo sobre a história da construção de Brasília, o desafio foi imaginar que o grupo seria o responsável por construir uma nova capital para o Brasil.\n\nO projeto define o nome da cidade, a localização geográfica, a planta baixa do planejamento urbano e os esboços do Palácio Presidencial, do Congresso Nacional e do Supremo Tribunal Federal, além de segurança, cultura, educação, saúde e serviços públicos. Uma justificativa explica as ideias por trás da cidade, levando em conta a história do Brasil e as nossas características culturais, econômicas, sociais e geográficas.",
+          "imagens": [],
+          "embed": "https://www.canva.com/design/DAHatuOsaMA/qis1Wb1NzAa1St7ZWGC6IQ/view",
+          "links": [
+            {"rotulo": "Apresentação (Canva)", "url": "https://www.canva.com/design/DAHatuOsaMA/qis1Wb1NzAa1St7ZWGC6IQ/view"},
+            {"rotulo": "Vídeo de referência: a construção de Brasília", "url": "https://www.youtube.com/watch?v=Ci6Wq5HOIGk"}
+          ],
+          "habilidades": [
+            "H36 – Propor interpretações e soluções para problemas identificados no contexto social brasileiro.",
+            "H39 – Relacionar o papel das instituições sociais às soluções para problemas políticos, econômicos, sociais e ambientais no contexto da sociedade brasileira.",
+            "H40 – Analisar o processo de formação das instituições sociais e políticas, compreendendo seu papel na sociedade."
+          ],
+          "tags": ["Brasília", "Planejamento urbano", "Três poderes", "em grupo"]
+        },
+        {
+          "id": "presidentes-quarta-republica",
+          "titulo": "Os presidentes da 4ª República",
+          "disciplina": "História",
+          "trimestre": 3,
+          "tipo": "trabalho",
+          "resumo": "Uma pesquisa sobre cada presidente da 4ª República (1946–1964), organizada numa tabela, para discutir o Brasil dos anos 1950.",
+          "descricao": "Primeiro, uma pesquisa sobre cada presidente do período da 4ª República, organizada numa tabela. Depois, a partir dos pontos pesquisados, uma discussão com o professor sobre as principais características da sociedade brasileira nos anos de 1950, levando em conta os diferentes governos do período.",
+          "imagens": [],
+          "embed": "https://docs.google.com/document/d/1yoVzsAIKgziV51ESr72PJ5UPSvUW_8Xhp8_ZjURS9RM/edit",
+          "links": [
+            {"rotulo": "A tabela (Google Docs)", "url": "https://docs.google.com/document/d/1yoVzsAIKgziV51ESr72PJ5UPSvUW_8Xhp8_ZjURS9RM/edit?usp=sharing"}
+          ],
+          "habilidades": [
+            "H22 – Analisar, na perspectiva humana e social, as principais características e dinâmicas dos fluxos da sociedade.",
+            "H40 – Analisar o processo de formação das instituições sociais e políticas, compreendendo seu papel na sociedade."
+          ],
+          "tags": ["República (1946–1964)", "Anos 1950", "Pesquisa"]
         }
       ],
       "jogo": {
@@ -180,9 +242,9 @@
       "materia": "Matemática",
       "titulo_area": "Minas do Número",
       "periodo": "3º ano · 2026",
-      "descricao": "Raciocínio lógico, geometria avançada, estatística e a linguagem universal dos números.\n\nProbabilidade e estatística aplicadas a um filme, a um jogo de tabuleiro criado pela turma e a uma pesquisa feita com os estudantes.",
+      "descricao": "Raciocínio lógico, geometria avançada, estatística e a linguagem universal dos números.\n\nProbabilidade e estatística aplicadas a um filme, a um jogo de tabuleiro criado pela turma e a uma pesquisa feita com os estudantes, e um ciclo trigonométrico interativo feito para ser doado a uma escola pública.",
       "competencias": ["Probabilidade e análise combinatória", "Estatística: coleta, tabelas e gráficos", "Matemática aplicada a jogos e filmes"],
-      "disciplinas": ["Probabilidade", "Estatística"],
+      "disciplinas": ["Probabilidade", "Estatística", "Trigonometria"],
       "tema": "minas",
       "atividades": [
         {
@@ -243,6 +305,26 @@
             "H29 – Construir tabelas e gráficos com recursos tecnológicos que permitam simplificar cálculos, facilitar a leitura e a compreensão das informações, para análise da realidade."
           ],
           "tags": ["em grupo"]
+        },
+        {
+          "id": "ciclo-trigonometrico",
+          "titulo": "Desafio 360°: um ciclo trigonométrico para ensinar",
+          "disciplina": "Trigonometria",
+          "trimestre": 3,
+          "tipo": "projeto",
+          "resumo": "Em equipe, um ciclo trigonométrico interativo para estudantes de uma escola pública aprenderem com ele, doado no fim do projeto.",
+          "descricao": "O desafio “Matemática que Transforma” trocou os exercícios pela criação: construir um ciclo trigonométrico interativo para ser usado como recurso pedagógico por estudantes de uma escola pública.\n\nO ciclo precisava mostrar a circunferência e o centro, os eixos x e y, os quadrantes, graus e radianos, os ângulos notáveis, seno, cosseno e tangente e os sinais em cada quadrante. O trabalho passou por ideação (esboço e lista de materiais), protótipo com materiais reciclados, testes (“um estudante consegue aprender com ele sem a equipe por perto?”) e a entrega final, com uma proposta de atividade para professores e uma apresentação.\n\nNo fim, o material vai para outra escola: outro professor poderá usá-lo e outro estudante poderá aprender trigonometria com algo que nós criamos.",
+          "imagens": [],
+          "embed": "https://www.canva.com/design/DAHas7RjiXc/zdH5Xlhesa1ZLRTWlV195w/view",
+          "links": [
+            {"rotulo": "Ver o ciclo interativo", "url": "https://ciclotrigonometrico.netlify.app"},
+            {"rotulo": "Apresentação (Canva)", "url": "https://www.canva.com/design/DAHas7RjiXc/zdH5Xlhesa1ZLRTWlV195w/view"}
+          ],
+          "habilidades": [
+            "H5 – Ler e interpretar diferentes linguagens e representações envolvendo variações de grandezas.",
+            "H16 – Compreender e construir modelos que correspondem a fenômenos periódicos."
+          ],
+          "tags": ["Ciclo trigonométrico", "Material pedagógico", "Protótipo", "Doação", "em equipe"]
         }
       ],
       "jogo": {
@@ -258,7 +340,7 @@
       "materia": "Linguagens",
       "titulo_area": "Galerias das Vozes",
       "periodo": "3º ano · 2026",
-      "descricao": "Explorando a comunicação, a literatura, as artes e os idiomas do nosso mundo.\n\nLiteratura, Língua Portuguesa, Inglês e Redação, em vídeos, num jogo, num manifesto e em textos.",
+      "descricao": "Explorando a comunicação, a literatura, as artes e os idiomas do nosso mundo.\n\nLiteratura, Língua Portuguesa, Inglês e Redação, em vídeos, num jogo, num manifesto, em textos e num site de mistério em literatura digital.",
       "competencias": ["Análise literária", "Vídeo e manifesto", "Escrita em inglês", "Redação dissertativo-argumentativa"],
       "disciplinas": ["Literatura", "Língua Portuguesa", "Inglês", "Redação"],
       "tema": "galerias",
@@ -347,6 +429,40 @@
             "H22 – Produzir textos técnicos de acordo com uma estrutura estabelecida."
           ],
           "tags": []
+        },
+        {
+          "id": "secos-e-molhados-literatura-digital",
+          "titulo": "Secos & Molhados: mistério em literatura digital",
+          "disciplina": ["Literatura", "Língua Portuguesa"],
+          "trimestre": 3,
+          "tipo": "projeto",
+          "resumo": "Em grupo, um site de narrativa investigativa interativa a partir do primeiro álbum dos Secos & Molhados (1973): três pontos de partida, três caminhos e três finais.",
+          "descricao": "Um cartão-atividade de Linguagens com o Técnico: criar uma experiência de literatura digital em formato de site, em que um mistério se conecta à música e ao contexto histórico do primeiro álbum dos Secos & Molhados, de 1973, e ao documentário Primavera nos Dentes.\n\nA história precisava explorar o hipertexto: três personagens principais, três pontos de partida à escolha do leitor, três caminhos de investigação com pistas e reviravoltas e três finais, acionados por botões no site. Trechos das letras do álbum (como “Sangue Latino”, “Primavera nos Dentes” e “Rosa de Hiroshima”) viram enigmas, cartas e depoimentos, e o mistério se passa nos anos 70, durante a ditadura militar.\n\nO roteiro foi da pesquisa das canções e do diagrama narrativo à escrita, à curadoria de uma playlist no Spotify, tocando dentro do site, e à construção da página com os botões de decisão.",
+          "imagens": [],
+          "embed": "https://lorenzokborges.github.io/literaturaweb-atv-linguagens/",
+          "links": [
+            {"rotulo": "Ver o site do projeto", "url": "https://lorenzokborges.github.io/literaturaweb-atv-linguagens/"}
+          ],
+          "habilidades": [
+            "H15 – Produzir trabalhos individuais e coletivos, explorando materiais e técnicas ligados ao universo das composições artísticas e de práticas corporais.",
+            "H22 – Produzir textos técnicos de acordo com uma estrutura estabelecida."
+          ],
+          "tags": ["Literatura digital", "Hipertexto", "Ditadura militar", "Secos & Molhados (1973)", "Playlist no Spotify", "Linguagens e Técnico", "em equipe"]
+        },
+        {
+          "id": "redacao-enem-leitura-critica",
+          "titulo": "Redação: leitura crítica na era da informação acelerada",
+          "disciplina": "Redação",
+          "trimestre": 3,
+          "tipo": "trabalho",
+          "resumo": "Redação no modelo ENEM sobre os desafios da leitura crítica numa sociedade de consumo acelerado de informações. Nota 800 (a média do tema foi 698).",
+          "descricao": "Uma redação dissertativo-argumentativa no modelo ENEM, escrita à mão em 15/10/2026, com o tema “Os desafios para o desenvolvimento da leitura crítica em uma sociedade marcada pelo consumo acelerado de informações”.\n\nA correção marcou as competências na própria folha e deu nota 800, acima da média de 698 pontos do tema.",
+          "imagens": [
+            {"src": "conteudo/atividades/redacao-enem-leitura-critica/nota.webp", "legenda": "O resultado: 800 pontos (média do tema: 698)"},
+            {"src": "conteudo/atividades/redacao-enem-leitura-critica/folha.webp", "legenda": "A folha corrigida, com as competências marcadas"}
+          ],
+          "links": [],
+          "tags": ["ENEM", "Dissertação argumentativa", "Nota 800"]
         }
       ],
       "jogo": {
@@ -362,7 +478,7 @@
       "materia": "Natureza",
       "titulo_area": "Sendas Vivas",
       "periodo": "3º ano · 2026",
-      "descricao": "Investigando as leis da física, as reações químicas e os mistérios da vida biológica.\n\nBiologia, Química, Física e Biofísica, entre um experimento, relatórios, um painel científico, uma cartilha e até um meme.",
+      "descricao": "Investigando as leis da física, as reações químicas e os mistérios da vida biológica.\n\nBiologia, Química, Física e Biofísica, entre um experimento, relatórios, um painel científico, uma cartilha, um e-book, um infográfico e até um meme.",
       "competencias": ["Experimento e relatório científico", "Energia e transformações químicas", "Evolução, ambiente e saúde", "Comunicação científica"],
       "disciplinas": ["Biologia", "Química", "Física", "Biofísica"],
       "tema": "sendas",
@@ -488,6 +604,68 @@
             "H23 – Formular propostas de alcance individual ou coletivo, utilizando como critérios a preservação e a promoção da saúde individual e coletiva."
           ],
           "tags": []
+        },
+        {
+          "id": "ciclos-biogeoquimicos",
+          "titulo": "Ciclos biogeoquímicos em desequilíbrio",
+          "disciplina": "Biologia",
+          "trimestre": 3,
+          "tipo": "apresentação",
+          "resumo": "Um cenário de desequilíbrio ambiental explicado pelos ciclos biogeoquímicos: causas, consequências e soluções, com casos reais.",
+          "descricao": "Em dupla ou trio, cada grupo escolheu um cenário (uma cidade que sofreu uma grande enchente, um lago com mortandade de peixes, uma região em seca severa, uma floresta desmatada, uma fazenda com fertilizantes em excesso ou uma cidade com aumento das temperaturas) e respondeu: quais ciclos biogeoquímicos foram alterados, como o desequilíbrio aconteceu, quais são as consequências ambientais, como resolver o problema e que ações sustentáveis poderiam evitá-lo, documentando casos reais parecidos (lugar, data e fonte).\n\nO produto final foi uma apresentação no Canva.",
+          "imagens": [
+            {"src": "conteudo/atividades/ciclos-biogeoquimicos/proposta.webp", "legenda": "A proposta: um cenário para cada grupo"}
+          ],
+          "embed": "https://www.canva.com/design/DAHTY6YZuGM/8ZCHypHlNjo8oT3bynVG1A/view",
+          "links": [
+            {"rotulo": "Apresentação (Canva)", "url": "https://www.canva.com/design/DAHTY6YZuGM/8ZCHypHlNjo8oT3bynVG1A/view"}
+          ],
+          "habilidades": [
+            "H4 – Identificar, em textos, diagramas, gráficos, imagens e tabelas, informações relevantes para compreender um fenômeno ou conceito relacionado às Ciências da Natureza.",
+            "H11 – Empregar procedimentos e práticas de observação, levantamento de hipótese, experimentação, coleta de dados e conclusões para resolução de problemas relacionados às Ciências da Natureza.",
+            "H24 – Descrever as propriedades físicas, químicas e/ou biológicas dos materiais relacionando-os às finalidades as quais se destinam."
+          ],
+          "tags": ["Ciclos biogeoquímicos", "Meio ambiente", "Casos reais", "em grupo"]
+        },
+        {
+          "id": "magnetismo-carregador-inducao",
+          "titulo": "Magnetismo no mundo real: o carregador por indução",
+          "disciplina": "Física",
+          "trimestre": 3,
+          "tipo": "trabalho",
+          "resumo": "Um infográfico, em dupla, sobre como o carregador de celular sem fio usa o magnetismo, com esquema desenhado e o cientista por trás do princípio.",
+          "descricao": "Na aula, vimos que ímãs têm polos e criam campo magnético; o desafio foi descobrir onde isso aparece na tecnologia do dia a dia. Em dupla, escolhemos o carregador de celular por indução e fizemos um infográfico, apresentado em até 5 minutos.\n\nO infográfico explica o que o dispositivo faz e onde é usado, qual propriedade magnética aparece nele (atração, repulsão, campo, linhas de campo), o papel dos ímãs e da corrente elétrica, um esquema desenhado por nós com polos e linhas de campo e um cientista ligado ao princípio de funcionamento, com o século em que atuou.",
+          "imagens": [],
+          "embed": "https://www.canva.com/design/DAHZNb1WjBk/Nwzd2TNxZCEnl4Z7cdSflg/view",
+          "links": [
+            {"rotulo": "Infográfico (Canva)", "url": "https://www.canva.com/design/DAHZNb1WjBk/Nwzd2TNxZCEnl4Z7cdSflg/view"}
+          ],
+          "habilidades": [
+            "H26 – Utilizar manuais para conhecer os processos de instalação e operação de diferentes equipamentos.",
+            "H27 – Executar testes de controle para a comparação de serviços, materiais e produtos, utilizando parâmetros como custo e eficiência, empregabilidade, efeito colateral, riscos e benefícios.",
+            "H28 – Reconhecer e utilizar nomenclatura e códigos científicos e tecnológicos para caracterizar materiais, substâncias e processos."
+          ],
+          "tags": ["Indução eletromagnética", "Infográfico", "Carregador sem fio", "em dupla"]
+        },
+        {
+          "id": "oleos-essenciais-ebook",
+          "titulo": "Óleos essenciais: da extração ao e-book",
+          "disciplina": "Química",
+          "trimestre": 3,
+          "tipo": "projeto",
+          "resumo": "No projeto de Química Orgânica, a extração do óleo essencial de uma planta e um e-book do grupo sobre ela e as substâncias do óleo.",
+          "descricao": "Continuação do projeto de Química Orgânica e extração de óleos essenciais: cada estudante terminou uma pesquisa individual sobre a planta escolhida, e o grupo usou essas pesquisas para construir um e-book relacionando a planta, suas características e as substâncias presentes no seu óleo essencial.\n\nDurante a extração, registramos fotografias das etapas, dos materiais, da montagem e dos resultados, que entraram no e-book.",
+          "imagens": [],
+          "embed": "https://www.canva.com/design/DAHWqv-q_JU/7BZLypJ3DAjklWoxRYoIrg/view",
+          "links": [
+            {"rotulo": "E-book (Canva)", "url": "https://www.canva.com/design/DAHWqv-q_JU/7BZLypJ3DAjklWoxRYoIrg/view"}
+          ],
+          "habilidades": [
+            "H12 – Relacionar informações para construir modelos em Ciência e Tecnologia.",
+            "H24 – Descrever as propriedades físicas, químicas e/ou biológicas dos materiais relacionando-os às finalidades as quais se destinam.",
+            "H25 – Identificar matérias-primas e etapas de transformação, descrevendo processos físicos, químicos e/ou biológicos."
+          ],
+          "tags": ["Química orgânica", "Extração", "E-book", "em grupo"]
         }
       ],
       "jogo": {
