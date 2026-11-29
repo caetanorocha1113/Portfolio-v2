@@ -28,9 +28,9 @@ async function loadFramesFrom(dir,bad){const out=[],files=listDir(dir);
   for(let i=1;f&&i<200;i++){const fr=await frameFromBlob(f.blob);if(fr)out.push(fr);else bad.push(f.file);f=await probe(dir+'/'+String(i+1).padStart(pad,'0'),['png'])}return out}
 function aliasSecs(r){const k=String(r).toLowerCase().trim(),out=[];secs.forEach((s,i)=>{if(s.id===k||String(i+1)===k||s.dataset.name.toLowerCase()===k||s.dataset.tema===k)out.push(i)});return out}
 /* papéis (animações) que um inimigo pode ter; os que tocam uma vez e param no último quadro estão em PAPEL_UMA_VEZ */
-const ENEMY_ROLES=['andar','parado','virar','alerta','preparar','atacar','recuperar','morrer','morrer_ar','projetil','projetil_fim','correr','pular','esquivar','defender','defender_cima',
+const ENEMY_ROLES=['andar','parado','virar','alerta','preparar','atacar','recuperar','morrer','morrer_ar','projetil','projetil_fim','projetil_crava','correr','pular','esquivar','defender','defender_cima',
   'preparar2','atacar2','recuperar2','preparar_cima','atacar_cima','recuperar_cima','escondido','surgir','sumir','fugir','explodir','ferido','dormir','acordar','fechar','fechado','abrir','descer','trabalhar','nuvem'];
-const PAPEL_UMA_VEZ=new Set(['virar','alerta','preparar','atacar','recuperar','morrer','morrer_ar','projetil_fim','esquivar','defender','defender_cima','preparar2','atacar2','recuperar2',
+const PAPEL_UMA_VEZ=new Set(['virar','alerta','preparar','atacar','recuperar','morrer','morrer_ar','projetil_fim','projetil_crava','esquivar','defender','defender_cima','preparar2','atacar2','recuperar2',
   'preparar_cima','atacar_cima','recuperar_cima','surgir','sumir','explodir','ferido','acordar','fechar','abrir','descer']);
 /* desenho de cada inimigo pelo nome da pasta (a Aspid Mother solta filhotes com o desenho do "filhote") */
 const SPR_INIMIGO={};
@@ -62,9 +62,9 @@ async function loadCustomEnemies(note){const js=await probeJSON('inimigos/inimig
 /* one frame from a PNG: finds the drawing inside the image and anchors it by the feet,
    so frames cropped tight or with spare transparent space line up the same way */
 async function frameFromBlob(blob){const img=await blobImg(blob),W=img.width,H=img.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
-  const d=x.getImageData(0,0,W,H).data;let t=H,b=-1,l=W,r=-1;for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++)if(d[(y*W+xx)*4+3]>16){if(y<t)t=y;if(y>b)b=y;if(xx<l)l=xx;if(xx>r)r=xx}
+  const d=x.getImageData(0,0,W,H).data;let t=H,b=-1,l=W,r=-1,st=H,sb=-1,sl=W,sr=-1;for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const a=d[(y*W+xx)*4+3];if(a>16){if(y<t)t=y;if(y>b)b=y;if(xx<l)l=xx;if(xx>r)r=xx;if(a>128){if(y<st)st=y;if(y>sb)sb=y;if(xx<sl)sl=xx;if(xx>sr)sr=xx}}}
   if(b<0)return null;const yA=b-Math.max(1,Math.round((b-t+1)*.2));let sx=0,n=0;for(let y=yA;y<=b;y++)for(let xx=l;xx<=r;xx++)if(d[(y*W+xx)*4+3]>16){sx+=xx;n++}
-  const fx=n?sx/n+.5:(l+r+1)/2;return frameOf({img,sw:W,sh:H,tw:W,th:H,w:W,h:H,px:fx/W,py:(b+1)/H,cx:(l+r+1)/2/W,cy:(t+b+1)/2/H,oh:b-t+1,ow:r-l+1})}
+  const fx=n?sx/n+.5:(l+r+1)/2;return frameOf({img,sw:W,sh:H,tw:W,th:H,w:W,h:H,px:fx/W,py:(b+1)/H,cx:(l+r+1)/2/W,cy:(t+b+1)/2/H,oh:b-t+1,ow:r-l+1,solido:sb<0?null:[sl/W,st/H,(sr+1)/W,(sb+1)/H]})}
 /* counts the non-empty frames in each row of a sprite sheet */
 function sheetScan(img,fw,fh){try{const W=img.width,H=img.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
   const d=x.getImageData(0,0,W,H).data,cols=Math.max(1,Math.floor(W/fw)),rows=Math.max(1,Math.floor(H/fh)),out=[];
@@ -164,10 +164,10 @@ async function carregarMusicas(note){const tit=await probeJSON('musicas/titulos.
     for(const[n,i,t,f]of found){if(!f)continue;const tr=addUserTrack(f.blob,tit[n]||(i>=0?secs[i].dataset.name+' (sua faixa)':n),i,'pasta:'+n,t);tr.base=n;tr.nome=String(tr.title).toLowerCase();pasta.push(tr)}}
   if(!pasta.length){note('Músicas','musicas/<área ou tema>.mp3 (ou .ogg .m4a)',null,'sem faixas próprias: tocam as trilhas geradas');return}
   const acha=(q,exato)=>{if(!q)return null;q=String(q).toLowerCase().replace(/\.(mp3|ogg|m4a)$/,'').trim();return pasta.find(t=>t.base===q)||pasta.find(t=>t.nome===q)||(exato?null:pasta.find(t=>t.nome.startsWith(q))||pasta.find(t=>t.nome.includes(q)))};
-  const areas=cfg.areas||{},comb=cfg.combate||{};
+  const areas=cfg.areas||{};
   ids.forEach((id,i)=>{let tr=pasta.find(t=>t.region===i);
-    if(!tr){tr=acha(areas[id]||MUSICA_PADRAO[id]);if(tr&&!/\((action|bass|alt|sub)\)/i.test(tr.nome)||tr&&areas[id]){(tr.areas=tr.areas||[]).push(i)}else tr=null}
-    if(tr){const tc=acha(comb[id]||tr.nome+' (action)',true);if(tc&&tc!==tr)(tc.combateDe=tc.combateDe||[]).push(i)}});
+    if(!tr){tr=acha(areas[id]||MUSICA_PADRAO[id]);if(tr&&!/\((action|bass|alt|sub)\)/i.test(tr.nome)||tr&&areas[id]){(tr.areas=tr.areas||[]).push(i)}else tr=null}});
+  /* a música não troca mais nos combates com criaturas comuns: só os Guardiões têm faixa própria (o "musica" do chefes.json) */
   const sg=acha(cfg.segredo||MUSICA_SEGREDO,true);if(sg)sg.segredo=true;
   await capasDasMusicas(pasta,note);
   /* as faixas geradas saem da lista quando a pasta tem as suas */
@@ -176,7 +176,6 @@ async function carregarMusicas(note){const tit=await probeJSON('musicas/titulos.
   const porArea=ids.map((id,i)=>{const t=pasta.find(t=>t.region===i||(t.areas&&t.areas.includes(i)));return t?`${secs[i].dataset.name}: ${t.title}`:null}).filter(Boolean);
   note('Músicas','musicas/',true,`${pasta.length} faixa(s) na lista`);
   if(porArea.length)note('Músicas','áreas',true,porArea.join(' · '));
-  const cb=pasta.filter(t=>t.combateDe);if(cb.length)note('Músicas','combate',true,cb.map(t=>t.title).join(' · '));
   if(sg)note('Músicas','salas secretas',true,sg.title)}
 
 /* capas: imagens em musicas/ (jpg, png, webp). Uma imagem com o mesmo nome da faixa vai para ela;

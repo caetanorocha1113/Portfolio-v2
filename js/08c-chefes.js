@@ -65,8 +65,23 @@ async function carregarFicha(d,raiz){const anims={},ruins=[],faltam=[],A=d.anima
   for(const[k,v]of Object.entries(d.ancora||{}))if(anims[k]&&Array.isArray(v))for(const f of anims[k].frames){f.cx=clamp(+v[0],0,1);f.cy=clamp(+v[1],0,1)}
   const base=anims[ks.includes('parado')?'parado':ks[0]].frames.map(f=>f.oh).sort((a,b)=>a-b);
   return{spr:{kind:'inimigo',img:null,cfg:{scale:1,flip:!!d.olha_esquerda,pixel:false,ink:false},anims,refH:base[base.length>>1]||100},ruins,faltam}}
+/* "branco" no chefes.json: as placas brancas chapadas do corpo ganham essa cor; a máscara (branco pequeno e quase redondo) fica branca */
+function tingirBrancos(f,cor){const im=f.img;if(!im||!im.width)return;const W=im.width,H=im.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+  const id=x.getImageData(0,0,W,H),d=id.data,vis=new Uint8Array(W*H),marca=new Uint8Array(W*H),pilha=new Int32Array(W*H),[mr,mg,mb]=hx(cor).map(v=>v/255);
+  const branco=i=>d[i*4+3]>200&&d[i*4]+d[i*4+1]+d[i*4+2]>645;let mudou=false;
+  for(let i=0;i<W*H;i++){if(vis[i]||!branco(i))continue;let sp=0,x0=W,x1=0,y0=H,y1=0;const comp=[];pilha[sp++]=i;vis[i]=1;
+    while(sp){const j=pilha[--sp];comp.push(j);const px=j%W,py=(j/W)|0;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;
+      for(const k of[j+1,j-1,j+W,j-W]){if(k<0||k>=W*H||vis[k]||(k===j+1&&px===W-1)||(k===j-1&&px===0))continue;if(branco(k)){vis[k]=1;pilha[sp++]=k}}}
+    const bw=x1-x0+1,bh=y1-y0+1,n=comp.length,mascara=n>=120&&n<=520&&bw>=12&&bw<=38&&bh>=12&&bh<=34&&bw/bh>=.55&&bw/bh<=1.9&&n/(bw*bh)>.42;
+    if(mascara)continue;mudou=true;for(const j of comp){d[j*4]*=mr;d[j*4+1]*=mg;d[j*4+2]*=mb;marca[j]=1}}
+  if(!mudou)return;
+  /* a borda clara em volta da placa também (senão sobra um fio branco) */
+  for(let j=0;j<W*H;j++){if(marca[j]||d[j*4+3]<20)continue;const px=j%W;if(!((px<W-1&&marca[j+1])||(px>0&&marca[j-1])||(j+W<W*H&&marca[j+W])||(j-W>=0&&marca[j-W])))continue;
+    const lum=(d[j*4]+d[j*4+1]+d[j*4+2])/3;if(lum>110){const q=Math.min(1,(lum-110)/120);d[j*4]*=1-q*(1-mr);d[j*4+1]*=1-q*(1-mg);d[j*4+2]*=1-q*(1-mb)}}
+  x.putImageData(id,0,0);f.img=c}
+async function tingirFicha(spr,cor){let k=0;for(const A of Object.values(spr.anims))for(const f of A.frames){tingirBrancos(f,cor);if(++k%6===0)await new Promise(r=>setTimeout(r,0))}}
 async function carregarChefe(b){if(b.carregando||b.spr||!b.def)return;b.carregando=true;
-  try{const r=await carregarFicha(b.def,'Bosses');b.spr=r.spr;
+  try{const r=await carregarFicha(b.def,'Bosses');if(r.spr&&b.def.branco)await tingirFicha(r.spr,String(b.def.branco));b.spr=r.spr;
     if(!r.spr){b.falhou=true;FOLDER.push({grupo:'Chefes',arquivo:'Bosses/'+b.def.pasta,ok:false,nota:'não encontrei os quadros (confira os nomes das pastas no chefes.json)'});if(b.estado!=='vencido')b.q.aberto=true}
     else{FOLDER.push({grupo:'Chefes',arquivo:'Bosses/'+b.def.pasta,ok:true,nota:`${b.def.nome||b.def.pasta} · ${b.area?texto(b.area.materia):b.chave} · ${Object.keys(r.spr.anims).length} animações`+(r.faltam.length?` · sem quadros: ${r.faltam.join(', ')}`:'')});
       if(b.def.filhote&&!SPR_INIMIGO[b.def.filhote])FOLDER.push({grupo:'Chefes',arquivo:b.def.pasta,ok:false,nota:`filhote "${b.def.filhote}" não está no inimigos.json`})}
@@ -77,9 +92,12 @@ async function carregarChefe(b){if(b.carregando||b.spr||!b.def)return;b.carregan
 const texto=s=>String(s==null?'':s);
 
 /* ---------- atores e roteiros ---------- */
-function novoAtor(b,o){return Object.assign({b,x:0,y:0,vx:0,vy:0,face:1,papel:'parado',papelT0:T,vis:true,alfa:1,fl:0,centro:false,rot:0,dano:false,vulneravel:false,invulneravel:false,
+function novoAtor(b,o){return Object.assign({b,x:0,y:0,vx:0,vy:0,face:1,papel:'parado',papelT0:b.relogio!=null?b.relogio:T,vis:true,alfa:1,fl:0,centro:false,rot:0,dano:false,vulneravel:false,invulneravel:false,
   hw:30,hh:60,hp:1,maxHp:1,vivo:true,co:null,espera:0,cond:null,mover:null,arma:0},o)}
-function papel(a,nome){a.papel=nome;a.papelT0=T}
+/* cada Guardião tem o seu relógio: anda "velocidade" vezes o tempo normal (chefes.json). Animações, pausas, movimentos e tiros seguem ele */
+const relogioDe=a=>a.b&&a.b.relogio!=null?a.b.relogio:T;
+const ritmo=b=>Math.max(.4,Math.min(2.5,+(b&&b.def&&b.def.velocidade)||1));
+function papel(a,nome){a.papel=nome;a.papelT0=relogioDe(a)}
 function durPapel(a,nome){const A=a.b.spr&&a.b.spr.anims[nome];return A?A.frames.length/A.fps:.35}
 function*tocar(a,nome,min){papel(a,nome);yield Math.max(min||0,durPapel(a,nome))}
 function roteiro(a,gen){a.co=gen;a.espera=0;a.cond=null}
@@ -96,6 +114,27 @@ function rodar(a,dt){if(a.mover)a.mover(a,dt);if(!a.co)return;
 const jaParou=a=>!a.mover;
 /* caixa de um ator (centro + metades) e a do personagem */
 function caixaAtor(a){const e=(a.b.def&&+a.b.def.escala)||1;return{x:a.x+(a.dx||0),y:a.centro?a.y:a.y-a.hh*e,hw:a.hw*e,hh:a.hh*e}}
+/* a caixa pelo desenho: o retângulo da parte sólida do quadro que está na tela (com a âncora, o lado e o giro do ator).
+   "corpo" (leva golpe) fica quase do tamanho do desenho; "dano" (machuca ao encostar) é menor, para ser justo.
+   Sem o desenho, vale a caixa fixa de cada golpe (hw, hh) */
+function caixaQuadro(a,fx,fy){const b=a.b,A=b.spr&&b.spr.anims[a.papel];if(!A||!A.frames.length)return null;
+  const n=A.frames.length,t=relogioDe(a)-a.papelT0,once=A.loop===false||(A.loop==null&&ANIM_ONCE[a.papel]),i=once?Math.min(n-1,Math.floor(t*A.fps)):Math.floor(t*A.fps)%n,f=A.frames[Math.max(0,i)];if(!f||!f.solido)return null;
+  const cfg=b.spr.cfg||{},s=unidadePx()*(+b.def.escala||1)*(+cfg.scale||1),centro=a.centro,px=centro&&!f.pivot?(f.cx??.5):f.px,py=centro&&!f.pivot?(f.cy??.5):f.py,sx=(a.face||1)*((A.flip??cfg.flip)?-1:1)*s;
+  const [l,tt,r,bb]=f.solido,x0=(l-px)*f.w,x1=(r-px)*f.w,y0=(tt-py)*f.h,y1=(bb-py)*f.h;
+  let X0=Math.min(sx*x0,sx*x1),X1=Math.max(sx*x0,sx*x1),Y0=s*y0,Y1=s*y1;
+  if(a.rot){const c=Math.cos(a.rot),sn=Math.sin(a.rot),P=[[X0,Y0],[X1,Y0],[X0,Y1],[X1,Y1]].map(([u,v])=>[u*c-v*sn,u*sn+v*c]);X0=Math.min(...P.map(p=>p[0]));X1=Math.max(...P.map(p=>p[0]));Y0=Math.min(...P.map(p=>p[1]));Y1=Math.max(...P.map(p=>p[1]))}
+  return{x:a.x+(X0+X1)/2,y:a.y+(Y0+Y1)/2,hw:(X1-X0)/2*fx,hh:(Y1-Y0)/2*fy}}
+const caixaCorpo=a=>caixaQuadro(a,.9,.92)||caixaAtor(a);
+const caixaDano=a=>caixaQuadro(a,.68,.78)||caixaAtor(a);
+/* ver as caixas (painel do criador): verde = leva golpe, vermelho = machuca, azul = o viajante e o golpe dele */
+let VER_CAIXAS=false;
+function desenharCaixas(){const c=fc,ret=(b,cor,tr)=>{c.strokeStyle=cor;c.lineWidth=2;c.globalAlpha=1;c.strokeRect(b.x-b.hw,b.y-b.hh,b.hw*2,b.hh*2);if(tr){c.globalAlpha=.12;c.fillStyle=cor;c.fillRect(b.x-b.hw,b.y-b.hh,b.hw*2,b.hh*2);c.globalAlpha=1}};
+  c.save();ret({x:PL.x,y:PL.y-40,hw:13,hh:40},'#6fb7ff',true);
+  for(const list of ENEMIES)for(const e of list){if(!e.vis||e.dead>0)continue;ret(enemyBox(e),'#ff5b5b')}
+  for(const b of CHEFES){if(b.estado!=='luta')continue;for(const a of b.atores){if(!a.vis)continue;if(a.vulneravel)ret(caixaCorpo(a),'#5bff8f');if(a.dano)ret(caixaDano(a),'#ff5b5b',true)}}
+  for(const s of TIROS_CHEFE){c.strokeStyle='#ffb15b';c.lineWidth=2;c.beginPath();c.arc(s.x,s.y,s.r||16,0,TAU);c.stroke()}
+  for(const s of shots){c.strokeStyle='#ffb15b';c.lineWidth=2;c.beginPath();c.arc(s.x,s.y,s.r||14,0,TAU);c.stroke()}
+  c.restore()}
 const caixaPL=()=>({x:PL.x,y:PL.y-40,hw:13,hh:40});
 const tocam=(A,B)=>Math.abs(A.x-B.x)<A.hw+B.hw&&Math.abs(A.y-B.y)<A.hh+B.hh;
 function sumir(a){a.vis=false;a.dano=false;a.vulneravel=false;a.mover=null;a.rot=0}
@@ -114,9 +153,12 @@ function durAnim(b,nome){const A=b.spr&&b.spr.anims[nome];return A?A.frames.leng
 function atualizarTirosChefe(dt){const P=caixaPL(),jog=MODE==='play'&&PL.dead<=0;
   for(let k=TIROS_CHEFE.length-1;k>=0;k--){const s=TIROS_CHEFE[k],b=s.b;s.t+=dt;
     switch(s.tipo){
-    case'foice':{/* sai baixa (é preciso pular) e volta alta (passa por cima de quem fica no chão) */const T2=s.dur||2.3,f=Math.min(1,s.t/T2),baixo=b.piso-72,alto=b.piso-225;
-      s.x=s.x0+s.dir*s.alc*Math.sin(Math.PI*f);s.y=f<.5?s.y0+(baixo-s.y0)*Math.min(1,f/.16):baixo+(alto-baixo)*Math.min(1,(f-.5)/.14);if(f>.94)s.y+=(s.y0-s.y)*((f-.94)/.06);
-      s.rot+=dt*17*s.dir;if(f>=1)s.vida=0;break}
+    case'foice':{/* sai baixa (é preciso pular) e volta alta (passa por cima de quem fica no chão), com as mudanças de altura suaves */
+      const T2=s.dur||2.3,f=Math.min(1,s.t/T2),baixo=b.piso-72,alto=b.piso-225,ease=v=>v<=0?0:v>=1?1:v*v*(3-2*v);
+      s.x=s.x0+s.dir*s.alc*Math.sin(Math.PI*f);
+      const desce=ease(f/.18),sobe=ease((f-.42)/.2),volta=ease((f-.9)/.1);
+      s.y=s.y0+(baixo-s.y0)*desce;s.y+=(alto-baixo)*sobe;s.y+=(s.y0-alto)*volta;
+      s.rot+=dt*15*s.dir;if(f>=1)s.vida=0;break}
     case'orbe':{if(s.t<.45)break;s.fase='voo';const dx=PL.x-s.x,dy=(PL.y-46)-s.y,d=Math.hypot(dx,dy)||1,v=s.vel||150;s.vx+=(dx/d*v-s.vx)*Math.min(1,dt*2.2);s.vy+=(dy/d*v-s.vy)*Math.min(1,dt*2.2);s.x+=s.vx*dt;s.y+=s.vy*dt;
       if(!WORLD.dentro(s.x,s.y))s.vida=0;break}
     case'onda':{s.x+=s.vx*dt;if(s.x<b.sala.x+40||s.x>b.sala.x+b.sala.w-40)s.vida=0;break}
@@ -149,16 +191,16 @@ function ferirAtor(a,dano,o){const b=a.b;if(!a.vis||!a.vulneravel||a.invulnerave
   if(a.hp<=0){a.vulneravel=false;a.dano=false;a.mover=null;sfxChefe(b,'morte',1,a.x,a.y);if(a.aoMorrer)a.aoMorrer(a);return'morte'}
   sfxChefe(b,'dano',.8,a.x,a.y);return'acerto'}
 function golpearChefes(box,d,f){let hit=false;
-  for(const b of CHEFES){if(b.estado!=='luta')continue;for(const a of b.atores){if(!a.vis||!a.vulneravel)continue;const c=caixaAtor(a);
+  for(const b of CHEFES){if(b.estado!=='luta')continue;for(const a of b.atores){if(!a.vis||!a.vulneravel)continue;const c=caixaCorpo(a);
     if(Math.abs(c.x-box.x)<c.hw+box.hw&&Math.abs(c.y-box.y)<c.hh+box.hh){const r=ferirAtor(a,1,{tipo:'golpe',dir:d===0?f:Math.sign(a.x-PL.x)||1});if(r==='nada')continue;hit=true;
       if(r==='bloqueio'){burst((c.x+PL.x)/2,c.y,'#fff4d6',12,260);sfx('bloqueio');hitstop=.09;if(d===0)PL.vx=-f*480;continue}
       PL.luz=Math.min(LUZ_MAX,PL.luz+LUZ_POR_ACERTO);if(!spawnFx('efeito_acerto',c.x,c.y,f))burst(c.x,c.y,'#ffffff',14,240);sfx('acerto')}}}
   if(quebrarTirosChefe(box))hit=true;
   return hit}
-function magiaChefes(dentro){for(const b of CHEFES){if(b.estado!=='luta')continue;for(const a of b.atores){if(!a.vis||!a.vulneravel)continue;const c=caixaAtor(a);if(!dentro(c))continue;
+function magiaChefes(dentro){for(const b of CHEFES){if(b.estado!=='luta')continue;for(const a of b.atores){if(!a.vis||!a.vulneravel)continue;const c=caixaCorpo(a);if(!dentro(c))continue;
   const r=ferirAtor(a,2,{tipo:'magia',dir:PL.face});if(r==='acerto'||r==='morte')spawnFx('efeito_acerto',c.x,c.y,PL.face)}}}
 function contatoChefes(){if(PL.inv>0||PL.dash>0||PL.dead>0)return;const P=caixaPL();
-  for(const b of CHEFES){if(b.estado!=='luta')continue;for(const a of b.atores){if(!a.vis||!a.dano)continue;const c=caixaAtor(a);
+  for(const b of CHEFES){if(b.estado!=='luta')continue;for(const a of b.atores){if(!a.vis||!a.dano)continue;const c=caixaDano(a);
     if(tocam(c,P)){hurtPlayer(a);return}
     if(a.arma){const e=(b.def&&+b.def.escala)||1,w={x:a.x+a.face*(c.hw+a.arma*e*.5),y:c.y,hw:a.arma*e*.5,hh:c.hh*.7};if(tocam(w,P)){hurtPlayer(a);return}}}}}
 
@@ -210,6 +252,7 @@ function fecharVitoria(){const el=$('vitoria');if(!el)return;el.classList.remove
 function atualizarChefes(dt){
   const reg=Math.max(0,lastIdx);
   for(const b of CHEFES){
+    b.relogio=(b.relogio!=null?b.relogio:T)+(dt||0)*ritmo(b);
     /* portões: o de saída trancado no modo Jogo até a vitória; os dois descem e sobem devagar */
     b.q.trancado=MODE==='play'&&!b.q.aberto;
     const ge=b.q.fechado?1:0,gs=b.q.trancado?1:0;b.gEntrada+=(ge-b.gEntrada)*Math.min(1,(dt||.016)*(ge?7:2.2));b.gSaida+=(gs-b.gSaida)*Math.min(1,(dt||.016)*(gs?7:1.6));
@@ -220,16 +263,16 @@ function atualizarChefes(dt){
     if(b.estado==='luta'){
       /* perdeu (ou saiu do modo Jogo): tudo volta ao começo, sem a pessoa ver (a tela está escura) */
       if(MODE!=='play'||PL.dead>0||PL.abyss>0){reiniciarChefe(b);continue}
-      b.t+=dt;
-      if(L.quadro)L.quadro(b,dt);
+      b.t+=dt*ritmo(b);
+      if(L.quadro)L.quadro(b,dt*ritmo(b));
       if(b.atores.every(a=>!a.lutador||a.hp<=0)&&!b.caindo){b.caindo=true;L.cair(b)}
     }else{
       if(b.pose!==b.estado+MODE){b.pose=b.estado+MODE;b.caindo=false;L.montar(b,false)}
       if(b.estado==='calmo'&&MODE==='play'&&PL.dead<=0&&PL.abyss<=0&&!b.q.aberto){const s=WORLD.salaEm(PL.x,PL.y-40),dentro=(PL.x-b.q.entrada.x)*b.dir>200;if(s===b.sala&&PL.on&&dentro)comecarLuta(b)}
     }
-    for(const a of b.atores){a.fl=Math.max(0,a.fl-dt*4);rodar(a,dt)}
+    for(const a of b.atores){a.fl=Math.max(0,a.fl-dt*4);rodar(a,dt*ritmo(b))}
   }
-  atualizarTirosChefe(dt);
+  atualizarTirosChefe(dt*(chefeLutando?ritmo(chefeLutando):1));
   /* a câmera não se afasta mais nas lutas (os Guardiões ficavam pequenos); se algo deixou afastada, volta */
   if(typeof afastarCamera==='function'&&AFASTA!==1)afastarCamera(1)}
 
@@ -242,8 +285,8 @@ function desenharChefesFundo(){const x0=CAM.x-VW*.8,x1=CAM.x+VW*.8,y0=CAM.y-VH*.
     desenharPortao(fc,b,b.q.entrada.x,b.gEntrada,tm,lc);desenharPortao(fc,b,b.q.saida.x,b.gSaida,tm,lc);
     if(!b.spr)continue;const h=unidadePx()*b.spr.refH*(+b.def.escala||1);
     for(const a of b.atores){if(!a.vis||a.alfa<=0||!b.spr.anims[a.papel])continue;fc.globalAlpha=a.alfa;
-      if(a.rot){fc.save();fc.translate(a.x,a.y);fc.rotate(a.rot);drawSprite(fc,b.spr,a.papel,T-a.papelT0,0,0,a.face,h,a.fl,a.centro);fc.restore()}
-      else drawSprite(fc,b.spr,a.papel,T-a.papelT0,a.x,a.y,a.face,h,a.fl,a.centro);
+      if(a.rot){fc.save();fc.translate(a.x,a.y);fc.rotate(a.rot);drawSprite(fc,b.spr,a.papel,relogioDe(a)-a.papelT0,0,0,a.face,h,a.fl,a.centro);fc.restore()}
+      else drawSprite(fc,b.spr,a.papel,relogioDe(a)-a.papelT0,a.x,a.y,a.face,h,a.fl,a.centro);
       fc.globalAlpha=1}}}
 /* portão de grades (sobe e desce na porta da arena): g = 1 fechado, 0 recolhido */
 function desenharPortao(c,b,x,g,tm,lc){if(g<.02)return;const topo=b.piso-PORTA_A-26,alt=(PORTA_A+30)*g,n=5,w=58;c.save();c.lineCap='round';c.lineJoin='round';
@@ -264,6 +307,8 @@ function desenharTrono(c,x,y,tm,lc){c.save();c.lineJoin='round';c.lineCap='round
   c.strokeStyle=tm.tinta;c.lineWidth=4;c.stroke();
   c.strokeStyle=rgba(tm.pedra.light,.35);c.lineWidth=2;c.beginPath();c.moveTo(x-20,y-170);c.quadraticCurveTo(x,y-236,x+20,y-170);c.stroke();
   c.restore()}
+/* a foice desenhada pelo dono vale quando os quadros têm desenho de verdade (não só o rastro quase transparente) */
+function foiceDoDono(b){const A=b&&b.spr&&b.spr.anims.foice;if(!A)return false;if(A.solida==null)A.solida=A.frames.some(f=>f.solido);return A.solida}
 /* na frente dos personagens: projéteis com desenho do dono (orbes, morcegos, espinhos, agulha, farpas) e os desenhados a tinta */
 function desenharTirosChefe(){const s0=unidadePx();
   for(const s of TIROS_CHEFE){const b=s.b;if(!b.spr)continue;const h=s0*b.spr.refH*(+b.def.escala||1);let nome=null,t=s.t,face=s.face||1;
@@ -280,7 +325,9 @@ function desenharTirosChefe(){const s0=unidadePx();
 /* o que é desenhado a tinta: a foice dos juízes (com o rastro de giro), ondas, fogo, linha da agulha, fios das farpas */
 function desenharTirosTinta(){
   for(const s of TIROS_CHEFE){
-    if(s.tipo==='foice'){const e=(s.b.def&&+s.b.def.escala)||1;fc.save();fc.translate(s.x,s.y);fc.scale(e,e);fc.lineCap='round';fc.lineJoin='round';
+    if(s.tipo==='foice'&&foiceDoDono(s.b)){/* os quadros "Air Projectile" do dono (papel "foice"), girando */const b=s.b,h=unidadePx()*b.spr.refH*(+b.def.escala||1);
+      drawSprite(fc,b.spr,'foice',(s.t||0),s.x,s.y,s.dir||1,h,0,true)}
+    else if(s.tipo==='foice'){const e=(s.b.def&&+s.b.def.escala)||1;fc.save();fc.translate(s.x,s.y);fc.scale(e,e);fc.lineCap='round';fc.lineJoin='round';
       /* rastro: o giro visto de lado, uma elipse borrada (como os quadros "Air Projectile") */
       fc.strokeStyle='rgba(200,40,60,.28)';fc.lineWidth=9;fc.beginPath();fc.ellipse(0,0,74,20,0,0,TAU);fc.stroke();fc.strokeStyle='rgba(230,230,240,.22)';fc.lineWidth=3;fc.stroke();
       fc.rotate(s.rot);
@@ -497,7 +544,7 @@ function*agulhaPulo(H){const b=H.b,S=b.sala;mirar(H);yield* tocar(H,'preparar_pu
 function*agulhaEsfera(H){const b=H.b;mirar(H);yield* tocar(H,'preparar_esfera',.34);papel(H,'esfera');sfxChefe(b,'esfera',1,H.x,H.y-60);sfxChefe(b,'grito',1,H.x,H.y-60);
   const s=tiro(b,{tipo:'bolha',dono:H,x:H.x,y:H.y-60,vida:.95,r:150});yield .95;yield* tocar(H,'fim_esfera',.15)}
 function*agulhaContra(H){const b=H.b;mirar(H);yield* tocar(H,'preparar_contra',.18);papel(H,'guarda');sfxChefe(b,'guarda',1,H.x,H.y-60);let pego=false;
-  H.defende=()=>{pego=true;sfx('bloqueio')};yield a=>pego||T-a.papelT0>1.05;H.defende=null;
+  H.defende=()=>{pego=true;sfx('bloqueio')};yield a=>pego||relogioDe(a)-a.papelT0>1.05;H.defende=null;
   if(!pego){yield* tocar(H,'fim_contra',.15);return}
   mirar(H);yield* tocar(H,'preparar_contragolpe',.1);papel(H,'contragolpe');H.dano=true;H.arma=110;sfxChefe(b,'contragolpe',1.2,H.x,H.y-40);sfxChefe(b,'grito',1,H.x,H.y-60);let corrido=0;const S=b.sala;
   H.mover=(a,dt)=>{const s=a.face*1500*dt;a.x=clamp(a.x+s,S.x+90,S.x+S.w-90);a.y=chaoArena(b,a.x);corrido+=Math.abs(s);if(corrido>480)a.mover=null};yield jaParou;

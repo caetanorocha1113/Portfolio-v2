@@ -11,10 +11,10 @@
      saltitar   pulinhos; perto do jogador, rola para a frente (Shrumal Warrior)
      perseguir  voa atrás do jogador (Vengefly grita antes; Aspid Hatchling vai direto)
      quicar     voa em diagonal quicando nas paredes, sem ligar para o jogador (Gruzzer)
-     mergulhar  paira, trava a mira e dispara contra o ponto onde o jogador estava (Lance Sentry, Squit; Mantis Youth em curva)
+     mergulhar  paira, trava a mira e dispara contra o ponto onde o jogador estava (Squit; Mantis Youth em curva)
      teto       pendurado no teto; despenca e explode ao bater (Belfly)
      aranha     desce do teto por um fio e corre rápido, com saltos curtos (Little Weaver)
-     atirar     mantém distância e atira (Aspid Hunter; Husk Miner joga picaretas em arco e recua)
+     atirar     mantém distância e atira (Aspid Hunter; Husk Miner joga picaretas em arco e recua; Lance Sentry atira a lança, que crava na parede)
      mae        flutua devagar soltando filhotes; ao morrer, estoura e solta mais dois (Aspid Mother)
      rastejar   anda no chão ou no teto e solta um raio para o lado das costas; só magias ferem (Crystal Crawler)
      laser      anda devagar; ao ver o jogador, para, mira e solta um raio pela cabeça (Crystallised Husk)
@@ -91,12 +91,18 @@ function disparar(e,a){if(!a)return;const c=e.cfg||{},tipo=c.projetil_tipo||'ret
   for(let i=0;i<n;i++){let vx,vy;const lado=(i-(n-1)/2);
     if(tipo==='arco'){const tx=a.x+lado*110,ty=a.y-24,t=clamp(Math.abs(tx-sx)/380,.55,1.15),g=1300;vx=(tx-sx)/t;vy=(ty-sy-.5*g*t*t)/t}
     else{const ang=Math.atan2((a.y-40)-sy,a.x-sx)+lado*.24,v=(tipo==='esporo'?75:330)*(+c.vel_projetil||1);vx=Math.cos(ang)*v;vy=Math.sin(ang)*v}
-    shots.push({x:sx,y:sy,vx,vy,t:0,tipo,g:tipo==='arco'?1300:0,spr:e.spr&&e.spr.anims.projetil?e.spr:null,owner:e,esq:!!c.projetil_olha_esquerda,gira:!!c.projetil_gira,jog:a.jog,
-      cor:c.cor_projetil||COR_TIRO[tipo]||'#e8e0cf',vida:tipo==='esporo'?5.5:3.2,quebra:tipo==='esporo',r:tipo==='esporo'?18:14,rot:0})}
+    const sp=e.spr&&e.spr.anims.projetil?e.spr:null,b={x:sx,y:sy,vx,vy,t:0,tipo,g:tipo==='arco'?1300:0,spr:sp,owner:e,esq:!!c.projetil_olha_esquerda,gira:!!c.projetil_gira,jog:a.jog,
+      cor:c.cor_projetil||COR_TIRO[tipo]||'#e8e0cf',vida:tipo==='esporo'?5.5:3.2,quebra:tipo==='esporo',r:tipo==='esporo'?18:14,rot:0};
+    /* "projetil_ponta": o tiro é comprido (uma lança): a ponta é o ponto que bate no jogador e crava na parede */
+    if(c.projetil_ponta&&sp){const f=sp.anims.projetil.frames[0],L=(f.ow||f.w)*enemyPx(e);b.recua=L*.47;b.x+=Math.cos(Math.atan2(vy,vx))*L*.42;b.y+=Math.sin(Math.atan2(vy,vx))*L*.42;b.r=12}
+    shots.push(b)}
   voz(e,tipo==='esporo'?'esporo':tipo==='arco'?(c.projetil_gira?'arremesso':'cuspe'):'cuspe')}
 /* filhotes que rolam pelo chão atrás do jogador (Elder Baldur) */
 function filhoteRolante(e,a){const sx=e.x+e.face*30,sy=e.y-alturaInimigo(e)*.5;shots.push({x:sx,y:sy,vx:e.face*160,vy:-380,t:0,tipo:'rolante',owner:e,jog:a?a.jog:false,cor:COR_TIRO.rolante,vida:5,quebra:true,r:15,rot:0,chao:false});voz(e,'ataque')}
-function acabarTiro(b,k,quebrou){const fim=b.spr&&b.spr.anims.projetil_fim;
+function acabarTiro(b,k,quebrou){b.angFim=Math.atan2(b.vy,b.vx);
+  /* a lança que bate na pedra fica cravada um instante ("projetil_crava"); a que acerta o jogador se parte ("projetil_fim") */
+  if(!quebrou&&b.spr&&b.spr.anims.projetil_crava){b.fim=0;b.fimAnim='projetil_crava';b.fimDur=1.6;b.vx=b.vy=0;if(b.owner)voz(b.owner,'pancada',.6);return}
+  const fim=b.spr&&b.spr.anims.projetil_fim;b.fimAnim='projetil_fim';
   if(b.tipo==='esporo'||b.tipo==='rolante'){explosaoArea(b.x,b.y,b.tipo==='esporo'?70:0,b);if(b.owner)voz(b.owner,'estouro',.8)}
   else if(b.owner&&!quebrou)voz(b.owner,'quebra',.6);
   if(fim){b.fim=0;b.fimDur=animLen(b.spr,'projetil_fim');b.vx=b.vy=0}else{shots.splice(k,1);burst(b.x,b.y,b.cor||'#e8e0cf',b.tipo==='esporo'?14:8,b.tipo==='esporo'?180:120)}}
@@ -111,7 +117,8 @@ function updateShots(dt){for(let k=shots.length-1;k>=0;k--){const b=shots[k];b.t
       b.vy+=Math.sin(b.t*3.1+k)*24*dt;const sp=Math.hypot(b.vx,b.vy);if(sp>105){b.vx*=105/sp;b.vy*=105/sp}}
     b.vy+=(b.g||0)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt}
   if(b.t>b.vida||!WORLD.dentro(b.x,b.y)){acabarTiro(b,k);continue}
-  if(b.jog&&MODE==='play'&&PL.inv<=0&&PL.dash<=0&&PL.dead<=0&&Math.abs(b.x-PL.x)<(b.r||14)+4&&Math.abs(b.y-(PL.y-32))<(b.r||14)+26){hurtPlayer(b);acabarTiro(b,k,true)}}}
+  if(b.jog&&MODE==='play'&&PL.inv<=0&&PL.dash<=0&&PL.dead<=0){const r=b.r||14,toca=(x,y)=>Math.abs(x-PL.x)<r+4&&Math.abs(y-(PL.y-32))<r+26;
+    if(toca(b.x,b.y)||b.recua&&toca(b.x-Math.cos(Math.atan2(b.vy,b.vx))*b.recua*.6,b.y-Math.sin(Math.atan2(b.vy,b.vx))*b.recua*.6)){hurtPlayer(b);acabarTiro(b,k,true)}}}}
 
 /* raios de cristal: primeiro um fio de aviso, depois o raio que fere */
 const RAIOS=[];
@@ -492,9 +499,12 @@ function desenharInimigo(e){
   const cy=e.cabecaBaixo?e.y+ah/2:centro?e.y:e.y-ah/2;return[e.x,cy,ah*(e.explodiu?3:1.6),ah*(e.explodiu?3:1.3)]}
 /* projéteis com desenho do dono (lança, picareta, esporo…) */
 function desenharTirosSprite(caixa){for(const b of shots){if(!b.spr)continue;const cfg=b.spr.cfg||{},h=enemyPx(b.owner)*b.spr.refH;
-  if(b.fim!=null){drawSprite(ac2,b.spr,'projetil_fim',b.fim,b.x,b.y,b.vx>=0?1:-1,h,0,true);somaCaixa(caixa,b.x,b.y,240,240);continue}
-  const ang=b.gira?b.t*14*Math.sign(b.vx||1):(b.tipo==='esporo'||b.tipo==='arco')?0:Math.atan2(b.vy,b.vx)+(b.esq?Math.PI:0);
-  ac2.save();ac2.translate(b.x,b.y);ac2.rotate(ang);drawSprite(ac2,b.spr,'projetil',b.t,0,0,cfg.flip?-1:1,h,0,true);ac2.restore();somaCaixa(caixa,b.x,b.y,260,260)}}
+  if(b.fim!=null){const nome=b.fimAnim||'projetil_fim';
+    if(b.recua){const a=b.angFim||0;ac2.save();ac2.globalAlpha=nome==='projetil_crava'?Math.min(1,(b.fimDur-b.fim)/.4):1;ac2.translate(b.x-Math.cos(a)*b.recua*(nome==='projetil_crava'?.92:.3),b.y-Math.sin(a)*b.recua*(nome==='projetil_crava'?.92:.3));ac2.rotate(a+(b.esq?Math.PI:0));
+      drawSprite(ac2,b.spr,nome,nome==='projetil_crava'?Math.min(b.fim,.35):b.fim,0,0,1,h,0,true);ac2.restore()}
+    else drawSprite(ac2,b.spr,nome,b.fim,b.x,b.y,b.vx>=0?1:-1,h,0,true);somaCaixa(caixa,b.x,b.y,240,240);continue}
+  const voo=Math.atan2(b.vy,b.vx),ang=b.gira?b.t*14*Math.sign(b.vx||1):(b.tipo==='esporo'||b.tipo==='arco')?0:voo+(b.esq?Math.PI:0);
+  ac2.save();ac2.translate(b.x-(b.recua?Math.cos(voo)*b.recua:0),b.y-(b.recua?Math.sin(voo)*b.recua:0));ac2.rotate(ang);drawSprite(ac2,b.spr,'projetil',b.t,0,0,cfg.flip?-1:1,h,0,true);ac2.restore();somaCaixa(caixa,b.x,b.y,b.recua?b.recua*2.4:260,b.recua?b.recua*2.4:260)}}
 /* o resto, desenhado aqui em tinta: bolas de ácido, filhotes rolando, raios, nuvens e ondas */
 function desenharEfeitosInimigos(){
   for(const b of shots){if(b.spr)continue;

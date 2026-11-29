@@ -12,7 +12,7 @@ function frame(now){
   /* while the opening covers the screen, the world waits (the opening stays smooth) */
   if(document.documentElement.classList.contains('abertura-cobrindo')){last=now;return}
   QUADROS++;
-  const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+  const dt=Math.min(.05,(now-last)/1000)*(typeof CRIADOR!=='undefined'?CRIADOR.tempo:1);last=now;T+=dt;
   const cur=clamp(protegido('jogo',()=>game(dt))|0,0,REGS.length-1);
   if(cur!==lastIdx)protegido('região',()=>{const antes=lastIdx;lastIdx=cur;musicRegion(cur);maxIdx=Math.max(maxIdx,cur);hudRegiao(cur);mapEls.forEach((a,i)=>{a.classList.toggle('on',i===cur);a.classList.toggle('visto',i<=maxIdx)});
     if(MODE==='play'&&antes>=0)mostrarTituloArea(cur)});

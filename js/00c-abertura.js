@@ -510,7 +510,7 @@
   }
   function quadro() {
     if (estado !== 'rodando') return;
-    t = relogio();
+    t = relogio(); efeitosDoQuadro(); volumeMusica();
     if (t >= R.fala1 && !feitos.f1) { feitos.f1 = 1; fala(0); }
     if (t >= R.fala2 && !feitos.f2) { feitos.f2 = 1; fala(1); }
     if (t >= R.fala3 && !feitos.f3) { feitos.f3 = 1; fala(2); }
@@ -556,32 +556,45 @@
     furia: 'sons/personagem/hero_fury_charm_burst.wav', sopro1: 'sons/outro/Mantis Enemies/mantis_lord_whoosh_to_above.wav', sopro2: 'sons/personagem/hero_shade_dash_1.wav',
     sopro3: 'sons/personagem/hero_dash.wav', sonho: 'sons/personagem/hero_dream_nail_slash.wav', banco: 'sons/outro/UI/ui_save-resources.wav', impacto: 'sons/personagem/hero_quake_spell_impact.wav'
   };
-  let som = { bufs: {} };
+  /* o que toca primeiro carrega primeiro */
+  const ORDEM = ['correntes', 'portao', 'sombra', 'carga', 'carga2', 'carga3', 'cristal', 'pronto', 'vidro', 'vazio', 'furia', 'sopro1', 'sopro2', 'sopro3', 'sonho', 'banco', 'impacto'];
   const urlRecurso = p => 'recursos/' + p.split('/').map(encodeURIComponent).join('/');
   function volumes() { let s = {}; try { s = JSON.parse(localStorage.getItem('portfolio:set') || '{}') || {}; } catch (e) { /* ignora */ } return { mus: s.muted ? 0 : Math.min(.8, s.vol ?? .55), fx: Math.min(1, s.sfxVol ?? .6) }; }
-  function prepararSom() {
-    if (som.C) return som.pronto;
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return Promise.resolve();
-    let A; try { A = new AC(); } catch (e) { return Promise.resolve(); }
-    const v = volumes(); som.C = A; som.v = v;
+  /* na porta: a música e os bytes dos efeitos já vêm vindo (o AudioContext só nasce no clique, como o navegador exige) */
+  const BYTES = {}; let baixando = null, MUSICA = null, som = { bufs: {}, decod: {} };
+  function prepararMusica() {
+    if (MUSICA) return MUSICA;
+    let nome = String((dados && dados.abertura && dados.abertura.musica) || '02 Enter Hallownest');
+    if (!/\.(mp3|ogg|m4a|wav)$/i.test(nome)) nome += '.mp3';
+    /* a música toca pelo próprio elemento de áudio (fora do AudioContext: assim ela toca mesmo se os efeitos falharem) */
+    const el = new Audio(); el.preload = 'auto'; el.src = urlRecurso('musicas/' + nome.replace(/^\/+|^musicas\//g, '')); el.volume = 0;
+    return (MUSICA = el);
+  }
+  function baixarEfeitos() {
+    if (baixando) return baixando;
+    const fila = ORDEM.slice();
+    const um = async () => { while (fila.length) { const k = fila.shift(); if (BYTES[k]) continue;
+      try { const r = await fetch(urlRecurso(ARQS[k])); if (r.ok) { BYTES[k] = await r.arrayBuffer(); decodificar(k); } } catch (e) { /* sem o arquivo: fica a síntese */ } } };
+    return (baixando = Promise.all([um(), um(), um()]));
+  }
+  function decodificar(k) {
+    const S = som; if (!S.C || S.bufs[k] || S.decod[k] || !BYTES[k]) return; S.decod[k] = 1;
+    try { const r = S.C.decodeAudioData(BYTES[k].slice(0), b => { S.bufs[k] = b; }, () => { /* arquivo ruim: fica a síntese */ }); if (r && r.catch) r.catch(() => { /* idem */ }); } catch (e) { /* idem */ }
+  }
+  function criarAudio() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    let A; try { A = new AC(); } catch (e) { return false; }
+    const v = volumes(); som = { bufs: {}, decod: {}, C: A, v };
     som.mestre = A.createGain(); som.mestre.connect(A.destination);
     som.fx = A.createGain(); som.fx.gain.value = .35 + v.fx; som.fx.connect(som.mestre);
-    som.mus = A.createGain(); som.mus.gain.value = .0001; som.mus.connect(som.mestre);
     /* eco de caverna: ruído que se apaga devagar */
     const n = Math.round(A.sampleRate * 2.8), ir = A.createBuffer(2, n, A.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let ult = 0; for (let i = 0; i < n; i++) { ult = ult * .6 + (Math.random() * 2 - 1) * .4; d[i] = ult * Math.pow(1 - i / n, 2.4); } }
     som.eco = A.createConvolver(); som.eco.buffer = ir; const ge = A.createGain(); ge.gain.value = .5; som.eco.connect(ge); ge.connect(som.mestre);
     const ruido = (seg, marrom) => { const m = Math.round(A.sampleRate * seg), b = A.createBuffer(1, m, A.sampleRate), d = b.getChannelData(0); let u = 0; for (let i = 0; i < m; i++) { const w = Math.random() * 2 - 1; if (marrom) { u = (u + .02 * w) / 1.02; d[i] = u * 3.5; } else d[i] = w; } return b; };
     som.marrom = ruido(4, true); som.branco = ruido(2.5, false);
-    /* a música: um elemento de áudio ligado ao AudioContext (para o volume subir e descer sem pulos) */
-    let nome = String((dados && dados.abertura && dados.abertura.musica) || '02 Enter Hallownest');
-    if (!/\.(mp3|ogg|m4a|wav)$/i.test(nome)) nome += '.mp3';
-    const el = new Audio(); el.preload = 'auto'; el.src = urlRecurso('musicas/' + nome.replace(/^\/+|^musicas\//g, ''));
-    try { som.musFonte = A.createMediaElementSource(el); som.musFonte.connect(som.mus); som.el = el; } catch (e) { som.el = null; }
-    som.pronto = Promise.all(Object.entries(ARQS).map(async ([k, p]) => {
-      try { const r = await fetch(urlRecurso(p)); if (!r.ok) return; const ab = await r.arrayBuffer(); som.bufs[k] = await new Promise((ok, erro) => A.decodeAudioData(ab, ok, erro)); } catch (e) { /* sem o arquivo: fica a síntese */ }
-    }));
-    return som.pronto;
+    for (const k of Object.keys(BYTES)) decodificar(k);
+    return true;
   }
   function osc(tipo, f0, f1, quando, dur, v, destino) {
     const A = som.C, o = A.createOscillator(), g = A.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0, quando); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), quando + dur);
@@ -605,10 +618,29 @@
   function sino(quando, f, v) {
     for (const [m, a, d] of [[1, 1, 2.6], [2.01, .45, 1.6], [3.02, .25, 1.1], [4.17, .12, .7]]) { const g = osc('sine', f * m, f * m, quando, d, v * a); const e = som.C.createGain(); e.gain.value = .9; g.connect(e); e.connect(som.eco); }
   }
-  /* a trilha inteira, marcada de uma vez no relógio do áudio (T0 = o começo da abertura) */
-  function marcarSons(T0) {
+  /* os efeitos em arquivo, com a hora de cada um: entram a cada quadro, assim que o arquivo chega (os atrasados ficam de fora) */
+  function eventosArquivo() {
+    const n = Math.max(1, rotulos.length || 5), passo = Math.min(.55, 2.4 / n);
+    return [['correntes', .9, .38, { pan: -.35, eco: .35 }], ['correntes', 3.4, .3, { pan: .4, taxa: .9, eco: .35 }], ['portao', R.livro - .05, .55, { eco: .4 }], ['sombra', R.brilho, .4, { eco: .45 }],
+      ['carga', R.orbe + .9, .5, { eco: .3 }], ['carga2', R.fala2 - .2, .42, { eco: .3 }], ['carga3', R.racha - .3, .38], ['correntes', R.racha + .1, .36, { taxa: 1.15, eco: .3 }], ['cristal', R.racha + .2, .3, { eco: .3 }],
+      ['pronto', R.estouro - .45, .5, { eco: .4 }], ['vidro', R.estouro, .85, { eco: .45 }], ['vazio', R.estouro + .02, .7, { eco: .5 }], ['furia', R.estouro + .35, .32, { eco: .5 }],
+      ['sopro1', R.estouro + .6, .42, { pan: -.4, eco: .3 }], ['sopro2', R.estouro + 1.4, .36, { pan: .45, eco: .3 }], ['sopro3', R.estouro + 2.3, .3, { pan: -.2, eco: .3 }], ['sopro1', R.estouro + 3.2, .3, { pan: .3, taxa: .9, eco: .3 }],
+      ['sonho', R.marcas - .15, .42, { eco: .45 }], ['banco', R.marcas + passo * (n - 1) + .25, .32, { eco: .4 }], ['impacto', R.titulo, .34, { eco: .55 }]]
+      .map(([k, q, v, o]) => ({ k, q, v, o: o || {}, feito: false }));
+  }
+  function efeitosDoQuadro() {
+    if (!som.C || som.t0 == null || !som.evs) return;
+    for (const e of som.evs) { if (e.feito || t < e.q - .3) continue; if (t > e.q + .12) { e.feito = true; continue; } if (som.bufs[e.k]) { arquivo(e.k, som.t0 + e.q, e.v, e.o); e.feito = true; } }
+  }
+  /* o volume da música acompanha a cena: sobe do nada, cresce até o estouro e se apaga enquanto o título pousa */
+  function volumeMusica() {
+    const el = som.el; if (!el) return;
+    const mv = (som.v ? som.v.mus : .55) * .85, env = t < 3.5 ? .7 * suave(t / 3.5) : t < R.estouro ? .7 + .3 * (t - 3.5) / (R.estouro - 3.5) : t < R.sai - .9 ? 1 : Math.max(0, 1 - (t - (R.sai - .9)) / 2.4);
+    try { el.volume = Math.max(0, Math.min(1, mv * env)); } catch (e) { /* no iPhone o volume é do aparelho */ }
+  }
+  /* a síntese (graves, batidas, rachaduras, estouro, sinos, baque): marcada de uma vez no relógio do áudio, sem esperar arquivo nenhum */
+  function marcarSintese(T0) {
     const A = som.C, agora = A.currentTime, em = s => T0 + s, ja = s => T0 + s >= agora - .05;
-    /* o grave que cresce até o estouro (drone + rumor da caverna) */
     const f = A.createBiquadFilter(), g = A.createGain(); f.type = 'lowpass'; f.Q.value = 1.4;
     f.frequency.setValueAtTime(110, em(0)); f.frequency.linearRampToValueAtTime(240, em(R.livro)); f.frequency.linearRampToValueAtTime(520, em(R.orbe)); f.frequency.exponentialRampToValueAtTime(1500, em(R.estouro));
     g.gain.setValueAtTime(.0001, em(0)); g.gain.exponentialRampToValueAtTime(.08, em(4)); g.gain.linearRampToValueAtTime(.12, em(R.orbe)); g.gain.linearRampToValueAtTime(.19, em(R.estouro - .05)); g.gain.linearRampToValueAtTime(.0001, em(R.estouro + .04));
@@ -617,31 +649,15 @@
     const rn = A.createBufferSource(), fr = A.createBiquadFilter(), gr = A.createGain(); rn.buffer = som.marrom; rn.loop = true; fr.type = 'lowpass'; fr.frequency.value = 240;
     gr.gain.setValueAtTime(.0001, em(0)); gr.gain.exponentialRampToValueAtTime(.16, em(5)); gr.gain.linearRampToValueAtTime(.3, em(R.estouro - .05)); gr.gain.linearRampToValueAtTime(.0001, em(R.estouro + .1));
     rn.connect(fr); fr.connect(gr); gr.connect(som.fx); rn.start(Math.max(agora, em(0))); rn.stop(em(R.estouro + .3));
-    /* correntes, portão e a escuridão que se mexe */
-    if (ja(.9)) arquivo('correntes', em(.9), .38, { pan: -.35, eco: .35 });
-    if (ja(3.4)) arquivo('correntes', em(3.4), .3, { pan: .4, taxa: .9, eco: .35 });
-    if (ja(R.livro)) { arquivo('portao', em(R.livro - .05), .55, { eco: .4 }); osc('sine', 70, 34, em(R.livro), 1.2, .35); }
-    if (ja(R.brilho)) arquivo('sombra', em(R.brilho), .4, { eco: .45 });
-    /* as batidas do coração de luz (as mesmas que fazem a luz pulsar) */
+    if (ja(R.livro)) osc('sine', 70, 34, em(R.livro), 1.2, .35);
     for (const b of batidas) if (ja(b)) { const k = (b - R.brilho) / (R.estouro - R.brilho); osc('sine', 66, 36, em(b), .34, .3 + .35 * k); osc('sine', 58, 33, em(b + .2), .3, (.3 + .35 * k) * .55); }
-    /* a carga crescendo e o vidro rachando */
-    if (ja(R.orbe + .9)) arquivo('carga', em(R.orbe + .9), .5, { eco: .3 });
-    if (ja(R.fala2 - .2)) arquivo('carga2', em(R.fala2 - .2), .42, { eco: .3 });
-    if (ja(R.racha - .3)) { arquivo('carga3', em(R.racha - .3), .38); arquivo('correntes', em(R.racha + .1), .36, { taxa: 1.15, eco: .3 }); }
-    if (ja(R.racha + .2)) arquivo('cristal', em(R.racha + .2), .3, { eco: .3 });
-    if (ja(R.estouro - .45)) arquivo('pronto', em(R.estouro - .45), .5, { eco: .4 });
     if (ja(R.racha - .5)) ruidoEm(em(R.racha - .5), R.estouro - R.racha + .5, 'bandpass', 380, 5200, .22, 1.6);
-    for (let i = 0; i < 18; i++) { const s = R.racha + (R.estouro - R.racha) * Math.sqrt(Math.random()); if (ja(s)) ruidoEm(em(s), .03 + Math.random() * .05, 'highpass', 2600, 2600, .12 + Math.random() * .12, .7); }
-    /* o estouro */
+    for (let i = 0; i < 18; i++) { const q = R.racha + (R.estouro - R.racha) * Math.sqrt(Math.random()); if (ja(q)) ruidoEm(em(q), .03 + Math.random() * .05, 'highpass', 2600, 2600, .12 + Math.random() * .12, .7); }
     if (ja(R.estouro)) {
-      arquivo('vidro', em(R.estouro), .85, { eco: .45 }); arquivo('vazio', em(R.estouro + .02), .7, { eco: .5 }); arquivo('furia', em(R.estouro + .35), .32, { eco: .5 });
       osc('sine', 95, 26, em(R.estouro), 2.4, .85); osc('triangle', 60, 22, em(R.estouro), 1.7, .4); ruidoEm(em(R.estouro), 2.6, 'lowpass', 9000, 260, .5, .7, .6);
       ruidoEm(em(R.estouro + .3), 3.6, 'bandpass', 6000, 3000, .05, 1.2, .8);
       for (const [d, fq] of [[.4, 1318.5], [.9, 1568], [1.5, 1760], [2.2, 2093]]) sino(em(R.estouro + d), fq, .05);
     }
-    /* páginas passando */
-    [['sopro1', .6, -.4, .42, 1], ['sopro2', 1.4, .45, .36, 1], ['sopro3', 2.3, -.2, .3, 1], ['sopro1', 3.2, .3, .3, .9]].forEach(([k, d, pan, v, taxa]) => { if (ja(R.estouro + d)) arquivo(k, em(R.estouro + d), v, { pan, taxa, eco: .3 }); });
-    /* o selo: um acorde grave por baixo e um sino para cada marca */
     if (ja(R.selo)) {
       const fp = A.createBiquadFilter(), gp = A.createGain(); fp.type = 'lowpass'; fp.frequency.value = 900;
       gp.gain.setValueAtTime(.0001, em(R.selo)); gp.gain.exponentialRampToValueAtTime(.07, em(R.selo + 2)); gp.gain.setValueAtTime(.07, em(R.titulo)); gp.gain.exponentialRampToValueAtTime(.0001, em(R.sai + 1.2));
@@ -650,39 +666,42 @@
       osc('sine', 52, 30, em(R.selo + .1), 2, .3);
     }
     const n = Math.max(1, rotulos.length || 5), passo = Math.min(.55, 2.4 / n), escala = [880, 987.8, 1174.7, 1318.5, 1568, 1760, 2093];
-    if (ja(R.marcas - .15)) arquivo('sonho', em(R.marcas - .15), .42, { eco: .45 });
-    for (let i = 0; i < n; i++) { const s = R.marcas + i * passo; if (ja(s)) { sino(em(s), escala[i % escala.length], .1); ruidoEm(em(s), .5, 'highpass', 5000, 9000, .04, .8, .6); } }
-    if (ja(R.marcas + passo * (n - 1) + .25)) arquivo('banco', em(R.marcas + passo * (n - 1) + .25), .32, { eco: .4 });
-    for (let i = 0; i < n; i++) { const s = R.esfria + i * .12; if (ja(s)) sino(em(s), escala[(n - 1 - i) % escala.length] / 2, .04); }
-    /* o baque do título */
-    if (ja(R.titulo)) { osc('sine', 72, 30, em(R.titulo), 1.6, .55); ruidoEm(em(R.titulo), .5, 'lowpass', 600, 120, .3, .7, .6); arquivo('impacto', em(R.titulo), .34, { eco: .55 }); }
-    /* a música: sobe do nada, acompanha e se apaga enquanto o título pousa */
-    const M = som.mus.gain, mv = som.v.mus * .85;
-    M.cancelScheduledValues(agora); M.setValueAtTime(.0001, agora); if (mv > 0) { M.exponentialRampToValueAtTime(Math.max(.0002, mv * .7), em(3.5)); M.linearRampToValueAtTime(mv, em(R.estouro)); M.setValueAtTime(mv, em(R.sai - .9)); M.linearRampToValueAtTime(.0001, em(R.sai + 1.5)); }
+    for (let i = 0; i < n; i++) { const q = R.marcas + i * passo; if (ja(q)) { sino(em(q), escala[i % escala.length], .1); ruidoEm(em(q), .5, 'highpass', 5000, 9000, .04, .8, .6); } }
+    for (let i = 0; i < n; i++) { const q = R.esfria + i * .12; if (ja(q)) sino(em(q), escala[(n - 1 - i) % escala.length] / 2, .04); }
+    if (ja(R.titulo)) { osc('sine', 72, 30, em(R.titulo), 1.6, .55); ruidoEm(em(R.titulo), .5, 'lowpass', 600, 120, .3, .7, .6); }
   }
+  /* no clique: o AudioContext nasce aqui (dentro do gesto), a música começa e a síntese é marcada assim que o áudio anda */
   function comecarSom() {
-    if (!som.C) return;
-    som.tocando = true;
-    try { if (som.el) { som.el.currentTime = 0; const p = som.el.play(); if (p && p.catch) p.catch(() => { /* sem música: fica a síntese */ }); } } catch (e) { /* ignora */ }
-    const A = som.C, ligar = () => {
-      if (estado !== 'rodando') return;
+    baixarEfeitos();
+    const el = prepararMusica();
+    if (!som.C && !criarAudio()) som = { bufs: {}, decod: {}, v: volumes() };
+    som.tocando = true; som.el = el; som.evs = eventosArquivo(); som.t0 = null;
+    try { el.currentTime = 0; } catch (e) { /* ainda sem dados: começa do zero mesmo */ }
+    try { el.volume = 0; const p = el.play(); if (p && p.catch) p.catch(() => { /* sem música: fica a síntese */ }); } catch (e) { /* ignora */ }
+    const A = som.C; if (!A) return;
+    const S = som, ligar = () => {
+      if (estado !== 'rodando' || som !== S || S.t0 != null || A.state !== 'running') return;
       /* o relógio da abertura passa a ser o do áudio, sem pular o que já passou */
-      som.t0 = A.currentTime - (performance.now() - t0) / 1000;
-      try { marcarSons(som.t0); } catch (e) { console.warn('Portfólio: som da abertura', e); }
+      S.t0 = A.currentTime - (performance.now() - t0) / 1000;
+      try { marcarSintese(S.t0); } catch (e) { console.warn('Portfólio: som da abertura', e); }
     };
-    const r = A.state === 'running' ? Promise.resolve() : A.resume();
-    (r && r.then ? r : Promise.resolve()).then(() => (som.pronto || Promise.resolve()).then(ligar), () => { som.tocando = false; });
+    A.onstatechange = ligar;
+    if (A.state === 'running') ligar(); else { try { const r = A.resume(); if (r && r.then) r.then(ligar, () => { /* o navegador não deixou: fica só a música */ }); } catch (e) { /* ignora */ } }
   }
   function relogio() {
     if (som.C && som.t0 != null && som.C.state === 'running') return Math.max(0, som.C.currentTime - som.t0);
     return (performance.now() - t0) / 1000;
   }
   function pararSom(rapido) {
-    const S = som; som = { bufs: {} }; if (!S.C) return;
-    const A = S.C, agora = A.currentTime, dur = rapido ? .45 : 1.6;
+    const S = som; som = { bufs: {}, decod: {} }; const dur = rapido ? .45 : 1.6;
+    if (S.el) { const el = S.el, v0 = el.volume, ini = performance.now(); const id = setInterval(() => { const k = Math.min(1, (performance.now() - ini) / (dur * 1000)); try { el.volume = v0 * (1 - k); } catch (e) { /* ignora */ } if (k >= 1) { clearInterval(id); try { el.pause(); } catch (e) { /* ignora */ } } }, 40); }
+    if (!S.C) return;
+    const A = S.C, agora = A.currentTime;
     try { S.mestre.gain.cancelScheduledValues(agora); S.mestre.gain.setValueAtTime(Math.max(.0001, S.mestre.gain.value), agora); S.mestre.gain.exponentialRampToValueAtTime(.0001, agora + dur); } catch (e) { /* ignora */ }
-    setTimeout(() => { try { if (S.el) S.el.pause(); } catch (e) { /* ignora */ } try { A.close(); } catch (e) { /* ignora */ } }, (dur + .15) * 1000);
+    setTimeout(() => { try { A.close(); } catch (e) { /* ignora */ } }, (dur + .15) * 1000);
   }
+  /* para os testes: o estado do som da abertura */
+  const estadoDoSom = () => ({ estado, audio: som.C ? som.C.state : null, relogioDoAudio: som.t0 != null, efeitos: Object.keys(som.bufs || {}).length, baixados: Object.keys(BYTES).length, musica: som.el ? { tocando: !som.el.paused, volume: +som.el.volume.toFixed(2), tempo: +som.el.currentTime.toFixed(1) } : null });
 
   /* ---------- montar, tocar, pular ---------- */
   function preparar() {
@@ -724,7 +743,7 @@
     if (estado !== 'parado') return;
     cobrir(); preparar(); estado = 'porta'; ov.classList.add('na-porta');
     if (portaEl) { portaEl.hidden = false; requestAnimationFrame(() => portaEl.classList.add('on')); portaEl.focus({ preventScroll: true }); }
-    if (!som.C) prepararSom();
+    baixarEfeitos(); prepararMusica();
     t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(quadroPorta);
     aosPoucos = setTimeout(pintarAosPoucos, 120);
   }
@@ -732,7 +751,6 @@
     estado = 'rodando'; ov.classList.remove('na-porta');
     if (portaEl) { portaEl.classList.remove('on'); setTimeout(() => { if (estado !== 'porta') portaEl.hidden = true; }, 500); }
     t = 0; t0 = performance.now(); feitos = {};
-    if (!som.C) prepararSom();
     comecarSom(); plano('cor'); aosPoucos = setTimeout(pintarAosPoucos, 60);
     cancelAnimationFrame(raf); raf = requestAnimationFrame(quadro);
     pularEl.focus({ preventScroll: true });
@@ -792,7 +810,7 @@
   addEventListener('touchmove', travar, { capture: true, passive: true });
   addEventListener('resize', () => { if (estado === 'parado') return; clearTimeout(redim); redim = setTimeout(() => { medir(); pintarAosPoucos(); }, 160); });
 
-  window.ABERTURA = { tocar };
+  window.ABERTURA = { tocar, estadoDoSom, estado: () => estado, pular: () => { if (estado !== 'parado') encerrar(false); } };
 
   const CT = window.CONTEUDO;
   (CT ? CT.pronto : Promise.resolve(null)).then(d => {

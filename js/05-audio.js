@@ -99,11 +99,17 @@ function stopEngine(){if(MUS.timer){clearInterval(MUS.timer);MUS.timer=null}if(M
 function connectEl(tr){if(tr.src||!AU.C)return;try{tr.src=AU.C.createMediaElementSource(tr.el);tr.g=AU.C.createGain();tr.src.connect(tr.g);tr.g.connect(AU.music)}catch(e){}tr.el.onended=()=>{if(curTrack()!==tr)return;if(SET.follow&&(tr.region>=0||tr.tema!=null))musicSeek(0,true);else musicNext()}}
 function musicPlay(){const C=audioInit();if(!C)return;if(C.state==='suspended')C.resume();const tr=curTrack();if(!tr)return;stopEngine();MUS.playing=true;MUS.started=true;
   if(tr.builtin){MUS.bus=newBus();MUS.startCtx=C.currentTime+.05;MUS.startPos=MUS.pos;MUS.step=Math.ceil(MUS.pos/tr.stepDur);(tr.beds||[]).forEach(k=>bed(MUS.bus,k,C.currentTime));MUS.timer=setInterval(musicTick,40);musicTick()}
-  else{connectEl(tr);if(tr.g){tr.g.gain.cancelScheduledValues(C.currentTime);tr.g.gain.setValueAtTime(1,C.currentTime)}try{tr.el.currentTime=MUS.pos}catch(e){}tr.el.play().catch(()=>{})}
+  else{connectEl(tr);/* entra subindo, sem estalo */if(tr.g){if(typeof rampaSuave==='function')rampaSuave(tr.g.gain,1,.9,0);else{tr.g.gain.cancelScheduledValues(C.currentTime);tr.g.gain.setValueAtTime(0,C.currentTime);tr.g.gain.linearRampToValueAtTime(1,C.currentTime+.9)}}try{tr.el.currentTime=MUS.pos}catch(e){}tr.el.play().catch(()=>{})}
   uiPlayer()}
-function musicPause(){if(!MUS.playing)return;MUS.pos=musicTime();MUS.playing=false;stopEngine();uiPlayer()}
+/* pausar: a faixa desce em meio segundo e só então para */
+function musicPause(){if(!MUS.playing)return;MUS.pos=musicTime();MUS.playing=false;const tr=curTrack();
+  if(tr&&tr.g&&!tr.builtin&&typeof rampaSuave==='function'){rampaSuave(tr.g.gain,0,.5);clearTimeout(musicPause.t);musicPause.t=setTimeout(()=>{if(!MUS.playing)stopEngine()},560)}else stopEngine();uiPlayer()}
 function musicToggle(){MUS.playing?musicPause():musicPlay()}
-function musicSelect(i,play=MUS.playing){if(!MUS.list.length)return;if(MUS.playing){MUS.playing=false;stopEngine()}MUS.idx=((i%MUS.list.length)+MUS.list.length)%MUS.list.length;MUS.pos=0;if(play)musicPlay();uiPlayer()}
+function musicSelect(i,play=MUS.playing){if(!MUS.list.length)return;
+  /* escolher outra faixa com música tocando: troca cruzada curta em vez de corte */
+  const k=((i%MUS.list.length)+MUS.list.length)%MUS.list.length,a=curTrack(),b=MUS.list[k];
+  if(play&&MUS.playing&&k!==MUS.idx&&a&&b&&!a.builtin&&!b.builtin&&a.g&&typeof musicCross==='function'){b.volta=0;musicCross(k,1.2);return}
+  if(MUS.playing){MUS.playing=false;stopEngine()}MUS.idx=((i%MUS.list.length)+MUS.list.length)%MUS.list.length;MUS.pos=0;if(play)musicPlay();uiPlayer()}
 function musicNext(){musicSelect(MUS.idx+1,true)}
 function musicPrev(){if(musicTime()>3)musicSeek(0);else musicSelect(MUS.idx-1,true)}
 function musicSeek(p,forcePlay){const was=MUS.playing||forcePlay;if(MUS.playing){MUS.playing=false;stopEngine()}MUS.pos=clamp(p,0,Math.max(0,musicDur()-.25));if(was)musicPlay();uiPlayer()}

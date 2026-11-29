@@ -95,6 +95,20 @@ html.abertura-cobrindo{overflow:hidden;scrollbar-gutter:auto}
 /* na luta com um Guardião o minimapa some (a arena inteira já está na tela) */
 .minimapa{transition:opacity .5s}
 .em-luta .minimapa{opacity:0!important}
+/* modo do criador (js/08e-criador.js) */
+.criador{position:fixed;z-index:70;right:max(16px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 70px);width:min(420px,calc(100vw - 32px));padding:14px 16px 12px;
+  background:rgba(8,7,12,.94);border:1px solid rgba(232,224,207,.35);border-radius:4px 10px 6px 12px;box-shadow:0 0 0 3px rgba(6,5,10,.6),0 10px 40px rgba(0,0,0,.6);color:var(--ink);font-family:var(--body);
+  opacity:0;translate:0 -8px;transition:opacity .25s ease,translate .25s ease}
+.criador.on{opacity:1;translate:0 0}
+.cr-topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-family:var(--label);letter-spacing:.22em;text-transform:uppercase;font-size:.78rem;color:#f2d49b}
+.cr-x{background:none;border:0;color:var(--ink);font-size:1.4rem;line-height:1;cursor:pointer;padding:0 4px}
+.cr-grupo{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.cr-grupo>span{flex:0 0 100%;font-family:var(--label);font-size:.66rem;letter-spacing:.2em;text-transform:uppercase;color:#a49d90}
+.criador button[data-a]:not(.cr-x),.cr-reg{font:inherit;font-size:.86rem;color:var(--ink);background:rgba(232,224,207,.06);border:1px solid rgba(232,224,207,.28);border-radius:3px 8px 4px 9px;padding:.32rem .62rem;cursor:pointer}
+.criador button[aria-pressed="true"]{background:rgba(242,212,155,.18);border-color:#f2d49b;color:#fff3d6}
+.criador button[data-a]:hover,.criador button[data-a]:focus-visible,.cr-reg:focus-visible{border-color:#f2d49b;outline:none}
+.cr-reg{background:#0d0b12}
+.cr-nota{margin:10px 0 0;font-size:.82rem;font-style:italic;color:#c9c1b2;min-height:2.4em}
 
 /* ---------- áreas ---------- */
 .realm.area,.realm.final{padding-block:42vh 56vh}

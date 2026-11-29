@@ -3,8 +3,14 @@ const SC=1.5,K=1;
 const ROUTE=WORLD.rota;
 const PLATS=WORLD.salas.flatMap(s=>s.plataformas.map(p=>({...p,sala:s.id})));
 const ALT=84,MEIA=13;/* body height and half width */
-/* the body fits in the free space of the map (rooms' interiors) */
-function corpoLivre(x,y){return WORLD.dentro(x-MEIA,y-22)&&WORLD.dentro(x+MEIA,y-22)&&WORLD.dentro(x-MEIA,y-ALT)&&WORLD.dentro(x+MEIA,y-ALT)&&WORLD.dentro(x,y-50)}
+/* the body fits in the free space of the map (rooms' interiors): pontos dos dois lados e no meio, de 14 em 14
+   (uma lasca fina de pedra, como a borda do buraco do mirante, não passa entre eles) */
+const CORPO_Y=[8,22,36,50,64,ALT];
+function corpoLivre(x,y){for(const h of CORPO_Y)if(!WORLD.dentro(x-MEIA,y-h)||!WORLD.dentro(x+MEIA,y-h)||!WORLD.dentro(x,y-h))return false;return true}
+/* se a pedra entrou no corpo, o lugar livre mais perto (pouco para o lado ou para cima); null se não houver */
+function soltarCorpo(x,y){let melhor=null;
+  for(const dy of[0,-4,-8,-12,-16,-22,-28,-36,-44,4,8,12])for(const dx of[0,-4,4,-8,8,-12,12,-18,18,-26,26,-36,36]){const c=Math.abs(dx)+Math.abs(dy)*1.15;if(melhor&&c>=melhor.c)continue;if(corpoLivre(x+dx,y+dy))melhor={x:x+dx,y:y+dy,c}}
+  return melhor}
 /* o tampão da saída de uma arena (js/08c-chefes.js) é chão só no modo Jogo e só enquanto o Guardião estiver de pé */
 const platFora=p=>p.selo&&(p.selo.aberto||MODE!=='play');
 function surfaceAt(on,x,y){if(!on)return null;if(on.t==='g')return WORLD.chaoPerto(x,y,30);const p=on.p;if(platFora(p))return null;return Math.abs(x-p.x)<=p.w/2+4?p.y-2:null}
@@ -123,7 +129,10 @@ function moverAr(e,dt){const nx=e.x+e.vx*dt,ny=e.y+e.vy*dt,s=e.sala;if(livreAr(n
 function guiar(e,tx,ty,dt,vmax,acc){const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1,f=Math.min(1,d/120),dvx=dx/d*vmax*f-e.vx,dvy=dy/d*vmax*f-e.vy,dv=Math.hypot(dvx,dvy)||1,k=Math.min(1,acc*dt/dv);e.vx+=dvx*k;e.vy+=dvy*k}
 /* o comportamento de cada criatura está em js/04c-inimigos.js */
 function noCampo(e,m){return Math.abs(e.x-CAM.x)<VW*m&&Math.abs(e.y-CAM.y)<VH*m}
-function customBox(e){const f=e.spr.anims[roleOf(e,'andar')].frames[0],s=enemyPx(e),hw=(f.ow||f.w)*s*.4,hh=(f.oh||f.h)*s*.42,oh=(f.oh||f.h)*s;return{x:e.x,y:e.cabecaBaixo?e.y+oh*.5:e.air?e.y:e.y-oh*.5,hw,hh}}
+/* a caixa do corpo: 80% do quadro de "andar", ou a "caixa" do inimigos.json (frações do quadro: largura, altura e o desvio x, para a frente, e y, para baixo) */
+function customBox(e){const f=e.spr.anims[roleOf(e,'andar')].frames[0],s=enemyPx(e),W=(f.ow||f.w)*s,oh=(f.oh||f.h)*s,c=e.cfg&&e.cfg.caixa;
+  const hw=c?W*(+c.largura||.8)/2:W*.4,hh=c?oh*(+c.altura||.84)/2:oh*.42,dx=c?(+c.x||0)*W*(e.face||1):0,dy=c?(+c.y||0)*oh:0;
+  return{x:e.x+dx,y:(e.cabecaBaixo?e.y+oh*.5:e.air?e.y:e.y-oh*.5)+dy,hw,hh}}
 function enemyBox(e){if(e.k==='custom')return customBox(e);const ws=SC*.82,[hw,hh,cy]=HB[e.k],c=e.k==='hopper'?20*ws:cy*ws;return{x:e.x,y:e.y-c,hw:hw*ws,hh:hh*ws}}
 /* ---------- shared state ---------- */
 let MODE='auto',hitstop=0,paused=false;
@@ -185,7 +194,7 @@ function setMode(m){if(m===MODE)return;MODE=m;document.documentElement.classList
   else{let best=0,bd=1e9;ROUTE.forEach((n,k)=>{const d=Math.hypot(n.x-PL.x,(n.y-PL.y)*2);if(d<bd){bd=d;best=k}});L.i=L.ni=best;L.mode='idle';L.x=ROUTE[best].x;L.y=ROUTE[best].y;
     window.scrollTo({top:Math.max(0,rolagemDaDistancia(ROUTE[best].s)),behavior:'instant'});showHint(false)}
   updateModeUI()}
-function hurtPlayer(src){if(PL.inv>0||PL.dead>0||PL.dash>0)return;PL.sentado=false;PL.levantando=0;PL.hp--;PL.inv=1.3;const d=src.x>PL.x?-1:1;
+function hurtPlayer(src){if(PL.inv>0||PL.dead>0||PL.dash>0)return;if(typeof CRIADOR!=='undefined'&&CRIADOR.invencivel)return;PL.sentado=false;PL.levantando=0;PL.hp--;PL.inv=1.3;const d=src.x>PL.x?-1:1;
   /* a flyer that touches the character bounces off instead of sitting on top of it */
   if(src.estado&&src.air){src.vx=-d*300;src.vy=-160;if(src.beh==='perseguir')mudar(src,'recuperar')}
   PL.vx=d*420;PL.vy=-430;PL.on=null;sfx('dano');shake.t=.3;shake.a=7;hitstop=.08;burst(PL.x,PL.y-30,'#ffffff',14,260);hudGame();
@@ -237,9 +246,14 @@ function updatePlay(dt){const k=K;
   if(PL.on){const s=surfaceAt(PL.on,PL.x,PL.y);if(s!=null&&Math.abs(s-PL.y)<28&&PL.vy>=0){ny=s;PL.vy=0}else{PL.on=null;PL.coy=.1}}
   if(!PL.on&&PL.vy>=0){const hit=findLanding(PL.x,py,ny);if(hit){ny=hit.y;const hard=PL.vy>700;PL.on=hit.on;PL.vy=0;PL.jumps=0;PL.sq=hard?.68:.82;PL.landT=hard?.2:.12;if(PL.quedaSom){PL.quedaSom=false;sfx('queda_impacto');shake.t=.3;shake.a=8;burst(PL.x,ny,'#e8e0ff',22,320);if(typeof magiaEm==='function')magiaEm(b=>Math.abs(b.x-PL.x)<200&&Math.abs(b.y-(PL.y-40))<140)}else sfx(hard&&ASSETS.sfx.pouso_forte?'pouso_forte':'pouso',hard?1:.6);burst(PL.x,ny,'#cfc6b4',hard?10:5,hard?110:60);if(hit.on.t==='g')PL.cp={x:PL.x,y:ny}}}
   /* ceiling: the head bumps */
-  if(PL.vy<0&&!(WORLD.dentro(PL.x-MEIA+3,ny-ALT)&&WORLD.dentro(PL.x+MEIA-3,ny-ALT))){ny=py;PL.vy=0}
+  if(PL.vy<0&&!(WORLD.dentro(PL.x-MEIA+3,ny-ALT)&&WORLD.dentro(PL.x+MEIA-3,ny-ALT)&&WORLD.dentro(PL.x,ny-ALT))){ny=py;PL.vy=0}
+  /* o corpo inteiro tem de caber: se uma quina entrou nele (subindo ou caindo), sai pelo lado livre mais perto.
+     Antes o viajante voltava ao último ponto bom com velocidade zero e ficava congelado no ar, preso na quina */
+  if(!PL.on&&!corpoLivre(PL.x,ny)){const s=soltarCorpo(PL.x,ny);
+    if(s){if(s.y<ny-.5&&PL.vy>=0&&!WORLD.dentro(s.x,s.y+3)){PL.on={t:'g'};PL.vy=0;PL.jumps=0}else if(s.y<ny-.5&&PL.vy<0)PL.vy=0;PL.x=s.x;ny=s.y}
+    else if(corpoLivre(PL.x,py)){ny=py;PL.vy=Math.max(0,PL.vy)}}
   PL.y=ny;
-  if(WORLD.dentro(PL.x,PL.y-40))PL.ok={x:PL.x,y:PL.y};else if(PL.y<WORLD.limites.y1&&PL.ok){PL.x=PL.ok.x;PL.y=PL.ok.y;PL.vx=PL.vy=0}
+  if(WORLD.dentro(PL.x,PL.y-40))PL.ok={x:PL.x,y:PL.y};else if(PL.y<WORLD.limites.y1){const s=soltarCorpo(PL.x,PL.y);if(s){PL.x=s.x;PL.y=s.y}else if(PL.ok){PL.x=PL.ok.x;PL.y=PL.ok.y;PL.vx=0;PL.vy=Math.max(0,PL.vy)}}
   if(PL.on&&Math.abs(PL.vx)>40){PL.ph+=Math.abs(PL.vx)*dt*.12/SC*1.5;PL.stepT-=dt;if(PL.stepT<=0){PL.stepT=.26;if(!passoEmLaco())sfx('passo')}}
   if(PL.y>WORLD.limites.y1+120){PL.abyss=2.2;sfx('morte',.6);toast('O viajante tocou a luz do fundo. A jornada recomeça na borda.')}
   if(PL.inv<=0&&PL.dash<=0){contatoInimigos();if(typeof contatoChefes==='function')contatoChefes()}
@@ -337,6 +351,7 @@ function drawWorld(dt,ox,oy){const lc=lcOf(lastIdx),ws=SC*.82,Z=ZOOM*FD,TX=FW*FD
   fc.save();fc.setTransform(Z,0,0,Z,TX,TY);
   desenharEfeitosInimigos();
   if(typeof desenharTirosChefe==='function')desenharTirosChefe();
+  if(typeof VER_CAIXAS!=='undefined'&&VER_CAIXAS&&typeof desenharCaixas==='function')desenharCaixas();
   if(mostra&&glowOn){const dark=TEMA[clamp(lastIdx,0,TEMA.length-1)]===6?1:0;dotAt(lc,H.x,H.y-46,(150+dark*120)*K,.09+dark*.1)}
   for(let k=sfxSprites.length-1;k>=0;k--){const e=sfxSprites[k];e.t+=dt;if(!ASSETS.player||e.t>e.len+.02){sfxSprites.splice(k,1);continue}fc.save();fc.translate(e.x,e.y);fc.rotate(e.rot);drawSprite(fc,ASSETS.player,e.a,e.t,0,0,e.face,84*K,0,true);fc.restore()}
   for(let k=slashes.length-1;k>=0;k--){const s=slashes[k];s.t+=dt;if(s.t>.18){slashes.splice(k,1);continue}drawSlash(s,lc)}

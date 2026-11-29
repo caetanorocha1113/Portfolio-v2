@@ -180,6 +180,8 @@ Há dois jeitos, e eles podem ser usados juntos.
 | `vel_projetil` | multiplicador da velocidade do tiro | 1 |
 | `projetil_olha_esquerda` | `true` se os quadros do projétil apontam para a esquerda (o projétil voa de ponta, girado na direção do voo) | `false` |
 | `projetil_gira` | `true` para projéteis que giram no ar (uma picareta, por exemplo) | `false` |
+| `projetil_ponta` | `true` para tiros compridos, como uma lança: a ponta é o que acerta o jogador e crava na parede (com o papel `projetil_crava`) | `false` |
+| `caixa` | o corpo que encosta e leva golpe, em frações do quadro de `andar`: `{ "largura": 0.32, "altura": 0.5, "x": -0.07, "y": -0.08 }` (`x` para a frente, `y` para baixo). Use quando o quadro tem uma arma comprida que não deve contar (o Lance Sentry) | 80% do quadro |
 | `projetil_tipo` | `reto`, `acido` (bola de ácido desenhada), `arco` (cai em arco até o jogador), `esporo` (flutua atrás do jogador e estoura) | `reto` |
 | `projeteis` | quantos tiros saem de uma vez, abertos em leque | 1 |
 | `cor_projetil` / `cor_laser` | cor da bola de ácido / do raio (ex.: `"#ff9a3c"`) | do tema |
@@ -219,10 +221,10 @@ O comportamento `teto` só funciona em temas com teto (todos menos `cinzaraiz`).
 | `saltitar` | dorme (`dormir`) até ver o jogador (`acordar`); anda em pulinhos e, perto, rola para a frente (`atacar`) | Shrumal Warrior | 420 |
 | `perseguir` | voa perto de casa; ao ver o jogador, grita (`alerta`) e persegue sem parar (com `atacar`, dá um bote) | Vengefly, Aspid Hatchling | 540 |
 | `quicar` | voa em diagonal e quica nas paredes, no teto e no chão, sem ligar para o jogador | Gruzzer | não reage |
-| `mergulhar` | paira, trava a mira (`preparar`) e dispara contra o ponto onde o jogador estava; depois volta a subir | Lance Sentry, Squit, Mantis Youth | 520 |
+| `mergulhar` | paira, trava a mira (`preparar`) e dispara contra o ponto onde o jogador estava; depois volta a subir | Squit, Mantis Youth | 520 |
 | `teto` | pendurado no teto (num fio, se o teto for alto); quando o jogador passa embaixo, guincha, despenca e, com `explodir`, explode ao bater | Belfly | 170 |
 | `aranha` | pendurada no teto; desce pelo fio (`descer`) e corre muito rápido no chão, com saltos curtos | Little Weaver | 320 |
-| `atirar` | mantém distância e atira (no chão; com `altura_voo`, voando) | Aspid Hunter, Husk Miner | 560 |
+| `atirar` | mantém distância e atira (no chão; com `altura_voo`, voando) | Aspid Hunter, Husk Miner, Lance Sentry (a lança voa de ponta e crava na parede) | 560 |
 | `mae` | flutua devagar soltando filhotes (`filhote`); ao morrer, estoura (`explodir`) e solta mais dois | Aspid Mother | 560 |
 | `rastejar` | anda no chão ou no teto e solta um raio para o lado das costas | Crystal Crawler | — |
 | `laser` | anda devagar; ao ver o jogador, para, mira (um fio de aviso) e solta um raio pela cabeça | Crystallised Husk | 640 |
@@ -252,6 +254,7 @@ Os inimigos só percebem o jogador com linha de visão (paredes escondem). No mo
 | `morrer` | uma vez, ao ser derrotado; o corpo cai e fica no chão alguns segundos (volta em 22 s, fora da tela) |
 | `morrer_ar` | enquanto o corpo ainda está no ar (depois toca `morrer`, já no chão) |
 | `projetil` / `projetil_fim` | o tiro e o fim do tiro (quebrar, estourar, cair) |
+| `projetil_crava` | o tiro que bateu na parede ou no chão e ficou cravado um instante (a lança do Lance Sentry) |
 | `correr`, `pular`, `esquivar` | correr longe do jogador, saltar, pular para trás |
 | `defender`, `defender_cima` | o golpe bateu no escudo (na frente / em cima) |
 | `preparar2`, `atacar2`, `recuperar2` | o segundo ataque (combo, cabeçada no chão) |
@@ -423,14 +426,13 @@ Cada área toca uma faixa, escolhida nesta ordem:
 | `trajetoria` | Fungal Wastes |
 | `sobre` | Fog Canyon |
 
-No modo Jogo, a música sempre acompanha a área e troca devagar. Se existir a mesma faixa com "(Action)" no nome (`City of Tears (Action)`), ela entra durante os combates e a faixa normal volta de onde parou alguns segundos depois. Nas salas secretas toca "Dream". No Passeio, a música é uma playlist: toca em sequência e não troca sozinha (a não ser que o alfinete "acompanhar área" do player esteja ligado).
+No modo Jogo, a música sempre acompanha a área. Lutas com criaturas comuns não trocam a faixa: só a luta com um Guardião troca (para a faixa do campo `musica` do `Bosses/chefes.json`), e no fim a faixa da área volta de onde parou. Nas salas secretas toca "Dream". Toda troca é cruzada, sem corte: a faixa que sai desce enquanto a outra sobe (3 s entre áreas, 1,8 s ao entrar na luta), e tocar, pausar ou escolher outra faixa no player também sobe e desce o volume em vez de cortar. No Passeio, a música é uma playlist: toca em sequência e não troca sozinha (a não ser que o alfinete "acompanhar área" do player esteja ligado).
 
 **Opcional:** `musicas.json` para escolher as faixas (pelo nome do arquivo, sem extensão, ou pelo título):
 
 ```json
 {
   "areas": { "humanas": "16 City of Tears", "sobre": "43 Dream" },
-  "combate": { "humanas": "18 City of Tears (Action)", "natureza": "10 Greenpath (Action)" },
   "segredo": "44 Dream (Cello)"
 }
 ```
@@ -511,19 +513,22 @@ Uma pasta por chefe (uma subpasta por animação, quadros `1.png`, `2.png`…), 
 | `escala` | aumenta ou diminui o desenho (`1` = a mesma escala do personagem; os Guardiões das Eras usam `1.35`) |
 | `viradas` | papéis cujos quadros olham para o lado contrário dos outros (nos Guardiões das Eras, os da parede: a parede fica à direita no desenho) |
 | `ancora` | papel → `[x, y]`, de 0 a 1: o ponto do quadro que fica parado no lugar do chefe (nos da parede, o lado da parede: `[0.93, 0.52]`). Sem ele, vale o meio do quadro |
+| `velocidade` | o ritmo da luta inteira: animações, pausas entre os golpes, movimentos e tiros (`1` = normal, `1.3` = 30% mais rápida; os Guardiões das Eras usam `1.3`) |
+| `branco` | uma cor (`"#8c99bd"`) para as placas brancas chapadas do corpo; a máscara (branco pequeno e quase redondo) continua branca. Os PNGs não mudam: a cor é trocada ao carregar |
 | `filhote` | (`ninhada`) a pasta, no `inimigos.json`, do filhote que ela solta |
 
 **Lutas** (o roteiro de cada uma está em `js/08c-chefes.js`):
 
 | `luta` | Como é | Papéis principais |
 |---|---|---|
-| `tribunal` | três juízes num balcão. Um desce e luta sozinho (investida rente ao chão, queda do alto com a lança, foice atirada da parede); caído, os outros dois descem juntos | `trono`, `levantar`, `gesto`, `sair_trono`, `chegar_investida`, `preparar_investida`, `investida`, `fim_investida`, `sair_investida`, `chegar_queda`, `queda`, `pouso_queda`, `sair_queda`, `chegar_parede`, `pronto_parede`, `arremesso`, `sair_parede`, `morte`, `sair_morte`, `ferido_trono`, `gesto_triplo`, `reverencia` |
+| `tribunal` | três juízes num balcão. Um desce e luta sozinho (investida rente ao chão, queda do alto com a lança, foice atirada da parede); caído, os outros dois descem juntos | `trono`, `levantar`, `gesto`, `sair_trono`, `chegar_investida`, `preparar_investida`, `investida`, `fim_investida`, `sair_investida`, `chegar_queda`, `queda`, `pouso_queda`, `sair_queda`, `chegar_parede`, `pronto_parede`, `arremesso`, `sair_parede`, `morte`, `sair_morte`, `ferido_trono`, `gesto_triplo`, `reverencia`, `foice` (a foice girando: os quadros de `Air Projectile`. Enquanto eles forem só o rastro quase transparente, a foice é desenhada a tinta) |
 | `arcano` | some e aparece; solta orbes que perseguem, investe na horizontal e cai do alto com uma onda no chão. Na metade da vida fica tonto e volta mais rápido | `parado`, `teleporte`, `conjurar`, `preparar_investida`, `investida`, `preparar_queda`, `queda`, `impacto`, `atordoar`, `atordoado`, `fugir`, `morte_inicio`, `morte_ar`, `morte`, `orbe_surge`, `orbe`, `orbe_fim` |
 | `trupe` | some e reaparece em cena: investida do alto e pelo chão, cortes e um golpe para cima que solta chamas, morcegos de fogo e espinhos no chão. A cada terço da vida, o balão de fogo | `parado`, `reverencia`, `rugido`, `surgir`, `sumir`, `preparar_ar`, `ar`, `preparar_chao`, `chao`, `preparar_corte`, `corte`, `fim_corte`, `preparar_gancho`, `gancho`, `fim_gancho`, `preparar_balao`, `balao`, `preparar_magia`, `magia`, `morcego`, `capa`, `espinho_aviso`, `espinho`, `espinho_volta`, `atordoado`, `explodir`, `morcego_voo` |
 | `ninhada` | dorme num canto; acordada, investe contra o jogador e quica entre o chão e o teto. Na metade da vida solta filhotes; ao cair, estoura e solta mais | `dormir`, `acordar`, `voar`, `preparar_investida`, `investida`, `fim_investida`, `subir`, `descer`, `fim_pancada`, `cair`, `tremer`, `borbulhar`, `estourar` |
 | `agulha` | rápida: investida, agulha que vai e volta presa num fio, salto com investida do alto, esfera de fios. Na metade da vida também se defende (bater nela nessa hora provoca um contra-ataque) e solta farpas que ficam no ar | `parado`, `floreio`, `preparar_pulo`, `pulo`, `pouso`, `pouso_forte`, `preparar_investida`, `investida`, `fim_investida`, `preparar_ar`, `ar`, `preparar_arremesso`, `arremesso`, `fim_arremesso`, `agulha`, `preparar_esfera`, `esfera`, `bola`, `fim_esfera`, `preparar_contra`, `guarda`, `fim_contra`, `preparar_contragolpe`, `contragolpe`, `fim_contragolpe`, `preparar_farpas`, `farpas`, `fim_farpas`, `farpa`, `farpa_quebra`, `atordoada`, `ferida` |
 
 - Os quadros de cada chefe só carregam quando o jogador chega perto da matéria dele (o site abre mais rápido).
+- As caixas que levam golpe e que machucam saem do desenho de cada quadro (a parte sólida do PNG), então acompanham cada pose.
 - Sem `chefes.json`, ou sem os quadros de um chefe, a passagem daquela matéria fica aberta e os poderes dela valem: o jogo nunca trava por falta de arquivo.
 - O que já foi vencido fica guardado no navegador. Para recomeçar a jornada, apague os dados do site no navegador.
 

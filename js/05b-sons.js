@@ -3,23 +3,26 @@
    Globais usados pelo resto: musicCross, faixaDesejada, musicaJogo, somLoop, pararLoops, sfxEm, vozInimigo, COMBATE. */
 
 /* ---------- música ---------- */
-/* troca de faixa com as duas tocando por um instante (só faixas da pasta; as geradas trocam direto) */
-function musicCross(k){
+/* troca de faixa sem corte: a que sai desce e a que entra sobe ao mesmo tempo, numa curva de potência igual
+   (o volume somado não afunda no meio). dur em segundos: 3 entre áreas, menos para entrar na luta de um Guardião */
+function musicCross(k,dur=3){
   if(k<0||k===MUS.idx||!MUS.list[k])return;
   const C=AU.C,old=curTrack(),novo=MUS.list[k];
-  if(!C||!MUS.playing||!old||old.builtin||novo.builtin||!old.g){musicSelect(k,MUS.playing);return}
-  const t=C.currentTime;
-  old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(old.g.gain.value,t);old.g.gain.linearRampToValueAtTime(0,t+1.4);
-  /* quem sai guarda onde estava: ao voltar (fim do combate, saída da sala secreta) continua dali */
-  old.volta=old.el.currentTime;clearTimeout(old.sai);old.sai=setTimeout(()=>{if(curTrack()!==old)old.el.pause()},1500);
+  if(!C||!MUS.playing||!old){musicSelect(k,MUS.playing);return}
+  /* faixas geradas (sem a pasta): o volume geral desce, troca e sobe */
+  if(old.builtin||novo.builtin||!old.g){rampaSuave(AU.music.gain,0,dur/2);clearTimeout(musicCross.t);musicCross.t=setTimeout(()=>{musicSelect(k,true);rampaSuave(AU.music.gain,SET.muted?0:SET.vol,dur/2,0)},dur*500);return}
+  /* quem sai guarda onde estava: ao voltar (fim da luta, saída da sala secreta) continua dali */
+  rampaSuave(old.g.gain,0,dur);old.volta=old.el.currentTime;clearTimeout(old.sai);old.sai=setTimeout(()=>{if(curTrack()!==old)old.el.pause()},dur*1000+150);
   MUS.idx=k;connectEl(novo);clearTimeout(novo.sai);
-  if(novo.g){novo.g.gain.cancelScheduledValues(t);novo.g.gain.setValueAtTime(0,t);novo.g.gain.linearRampToValueAtTime(1,t+1.4)}
-  try{novo.el.currentTime=novo.combateDe?0:(novo.volta||0)}catch(e){}
+  if(novo.g)rampaSuave(novo.g.gain,1,dur,0);
+  try{novo.el.currentTime=novo.chefe?0:(novo.volta||0)}catch(e){}
   novo.el.play().catch(()=>{});MUS.pos=0;uiPlayer()}
+/* rampa em curva (seno para subir, cosseno para descer), feita de pequenos trechos retos: funciona em todos os navegadores */
+function rampaSuave(par,ate,dur,de0){const C=AU.C;if(!C||!par)return;const t=C.currentTime,de=de0??par.value;par.cancelScheduledValues(t);par.setValueAtTime(de,t);
+  for(let i=1;i<=12;i++){const u=i/12,f=ate>de?Math.sin(u*Math.PI/2):1-Math.cos(u*Math.PI/2);par.linearRampToValueAtTime(de+(ate-de)*f,t+Math.max(.05,dur)*u)}}
 
-/* combate: alguma criatura por perto está caçando ou atacando (marcado por js/04c-inimigos.js) */
+/* combate com criaturas comuns: marcado por js/04c-inimigos.js, mas a música não troca mais por ele (só os Guardiões trocam) */
 const COMBATE={ultimo:-99};
-const emCombate=()=>T-COMBATE.ultimo<6;
 function faixaDesejada(i){
   const L=MUS.list;
   if(MODE==='play'){
@@ -27,12 +30,13 @@ function faixaDesejada(i){
     const ch=typeof chefeAtivo==='function'&&chefeAtivo();if(ch&&ch.faixa>=0)return ch.faixa;
     const sala=WORLD.salaEm(PL.x,PL.y-40);
     if(sala&&sala.secreta){const s=L.findIndex(t=>t.segredo);if(s>=0)return s}
-    if(emCombate()){const s=L.findIndex(t=>t.combateDe&&t.combateDe.includes(i));if(s>=0)return s}
   }
   return faixaDaArea(i)}
 let musT=0;
 function musicaJogo(dt){if(MODE!=='play'||!MUS.started||!MUS.playing||MUS.manual)return;if((musT-=dt)>0)return;musT=.4;
-  const k=faixaDesejada(Math.max(0,lastIdx));if(k>=0&&k!==MUS.idx)musicCross(k)}
+  const k=faixaDesejada(Math.max(0,lastIdx));if(k<0||k===MUS.idx)return;
+  /* entrar na luta: 1,8 s; sair dela ou trocar de área: 3 s */
+  const ch=typeof chefeAtivo==='function'&&chefeAtivo();if(ch&&MUS.list[k])MUS.list[k].chefe=true;musicCross(k,ch?1.8:3)}
 
 /* ---------- sons em laço (passos correndo, deslizar na parede, queda longa, corrida de cristal) ---------- */
 const LOOPS={};

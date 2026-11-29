@@ -65,11 +65,11 @@ function capaGerada(tr){if(tr.capaGerada)return tr.capaGerada;const cv=document.
   return tr.capaGerada=cv.toDataURL('image/png')}
 const capaDe=tr=>tr.capa||capaGerada(tr);
 function legendaFaixa(tr){const a=tr.areas&&tr.areas.length?tr.areas:tr.region>=0?[tr.region]:[];
-  if(tr.combateDe)return'Combate · '+tr.combateDe.map(i=>secs[i].dataset.name).join(', ');if(tr.segredo)return'Salas secretas';
+  if(tr.segredo)return'Salas secretas';
   if(a.length)return a.map(i=>secs[i].dataset.name).join(', ');return tr.builtin?`Trilha original · ${NOME_SITE}`:'Só na lista'}
 function renderTrackList(){const ol=$('ptracks');if(!ol)return;$('mQtd').textContent=`(${MUS.list.length})`;
   if($('mLista').open||!ol.children.length||ol.dataset.n!==String(MUS.list.length)){ol.innerHTML='';ol.dataset.n=MUS.list.length;MUS.list.forEach((t,k)=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';
-    b.innerHTML='<span class="n"></span><span class="t"></span><span class="d"></span>';b.children[1].textContent=t.title;b.children[2].textContent=t.combateDe?'⚔':t.segredo?'✧':(t.areas&&t.areas.length?roman[t.areas[0]]:t.region>=0?roman[t.region]:'');
+    b.innerHTML='<span class="n"></span><span class="t"></span><span class="d"></span>';b.children[1].textContent=t.title;b.children[2].textContent=t.segredo?'✧':(t.areas&&t.areas.length?roman[t.areas[0]]:t.region>=0?roman[t.region]:'');
     b.title=legendaFaixa(t);b.onclick=()=>{MUS.manual=true;musicSelect(k,true)};li.appendChild(b);ol.appendChild(li)})}
   [...ol.children].forEach((li,k)=>{const b=li.firstChild,on=k===MUS.idx;b.classList.toggle('on',on);b.setAttribute('aria-current',on?'true':'false');b.children[0].textContent=on&&MUS.playing?'♪':String(k+1)})}
 function uiPlayer(){const tr=curTrack();if(!tr)return;$('ptitle').textContent=tr.title;$('partist').textContent=legendaFaixa(tr);
@@ -184,8 +184,9 @@ pasta:['Pasta recursos',`<h4>Colocar arquivos sem configurar nada</h4>
 <tr><td>musicas/</td><td>qualquer nome (todas entram no player); cada área pega a faixa de nome parecido (Dirtmouth, City of Tears…) ou o que estiver em <code>musicas.json</code>; o id da área ou o tema também valem; as imagens da pasta viram as capas; a abertura toca <code>02 Enter Hallownest</code> (ou <code>abertura.musica</code> do portfolio.json)</td><td>.mp3 .ogg .m4a · capas .jpg .png .webp</td></tr></table></div>
 <h4>Inimigos: onde aparecem</h4>
 <p>Em <code>inimigos.json</code>, o campo <code>regioes</code> aceita o id da área (<code>"humanas": 2</code>), o nome do tema (<code>"cidadela": 1</code>, vale para todas as áreas com esse tema) ou o número da seção no mapa (1 = início).</p>
+<p>Para um inimigo com arma comprida no desenho (a lança do Lance Sentry), <code>caixa</code> diz qual parte do quadro é o corpo que encosta e leva golpe; <code>projetil_ponta</code> faz o tiro acertar pela ponta e cravar na parede (papel <code>projetil_crava</code>).</p>
 <h4>Guardiões e moradores</h4>
-<p>Os quadros e os sons de cada Guardião e de cada morador só carregam quando o jogador chega perto da matéria deles. Sem o <code>chefes.json</code> (ou sem os quadros de um chefe) a passagem daquela matéria fica aberta e os poderes dela valem. No <code>chefes.json</code>, <code>viradas</code> lista as animações desenhadas olhando para o outro lado e <code>ancora</code> diz o ponto do quadro que fica parado (os Guardiões das Eras usam os dois na parede). Veja a aba "Guardiões".</p>
+<p>Os quadros e os sons de cada Guardião e de cada morador só carregam quando o jogador chega perto da matéria deles. Sem o <code>chefes.json</code> (ou sem os quadros de um chefe) a passagem daquela matéria fica aberta e os poderes dela valem. No <code>chefes.json</code>, <code>viradas</code> lista as animações desenhadas olhando para o outro lado, <code>ancora</code> diz o ponto do quadro que fica parado (os Guardiões das Eras usam os dois na parede), <code>velocidade</code> muda o ritmo da luta inteira e <code>branco</code> troca a cor das placas brancas do corpo (a máscara fica). Veja a aba "Guardiões".</p>
 <h4>Personagem: banco</h4>
 <p>As pastas <code>sit/</code> (sentado) e <code>wake/</code> (levantando) do personagem tocam no banco.</p>
 <h4>Personagem</h4>
@@ -234,7 +235,7 @@ musica:['Música',`<h4>O player</h4>
 <ul><li>Tocar, pausar, voltar, avançar, barra de posição, volume, silenciar e lista de faixas.</li>
 <li>No Passeio, a música é uma playlist: toca em sequência e não troca sozinha.</li>
 <li>O ícone de alfinete liga "acompanhar área": cada área toca a sua faixa.</li>
-<li>No modo Jogo a música sempre acompanha a área e troca devagar. Perto de uma briga entra a versão de combate da faixa ("… (Action)", se existir); nas salas secretas, a faixa "Dream".</li></ul>
+<li>No modo Jogo a música acompanha a área; só a luta com um Guardião troca para a faixa dele. Nas salas secretas toca "Dream". Toda troca é cruzada, sem corte.</li></ul>
 <p>Os navegadores só permitem som depois de um clique ou tecla, por isso a abertura começa com "Clique para começar" e a música do site entra no seu primeiro toque na página (ou logo depois da abertura).</p>
 <h4>Suas músicas</h4>
 <p>Coloque em <code>recursos/musicas/</code> com qualquer nome: todas entram no player. A faixa de cada área vem do nome do arquivo (<code>humanas.mp3</code>), de <code>musicas/musicas.json</code> ou da tabela de nomes parecidos do LEIA-ME. As imagens da pasta viram as capas (veja <code>capas.json</code> no LEIA-ME).</p>`],
@@ -249,13 +250,16 @@ chefes:['Guardiões',`<h4>As arenas</h4>
 controles:['Controles',`<h4>Passeio</h4>
 <p>O site rola normalmente. O personagem anda, pula entre as plataformas, desce pelas fendas e golpeia criaturas sozinho, acompanhando a rolagem. O mapa à direita leva a cada área.</p>
 <h4>Jogo</h4>
-<div class="tw"><table><tr><th>Ação</th><th>Teclado</th><th>Toque</th></tr>
-<tr><td>Andar</td><td>A D ou ← →</td><td>◀ ▶</td></tr><tr><td>Pular</td><td>Espaço ou Z (segure para pular mais alto)</td><td>⤒</td></tr>
-<tr><td>Salto duplo</td><td>pular de novo no ar</td><td>⤒ no ar</td></tr><tr><td>Golpe</td><td>J ou X</td><td>✦</td></tr>
-<tr><td>Golpe para cima</td><td>W ou ↑ + golpe</td><td>▲ + ✦</td></tr><tr><td>Golpe para baixo (quica)</td><td>S ou ↓ + golpe no ar</td><td>▼ + ✦</td></tr>
-<tr><td>Avanço</td><td>K, C ou Shift</td><td>»</td></tr><tr><td>Cura (gasta luz)</td><td>H</td><td>◉</td></tr><tr><td>Magias: para frente, para cima (W + F), para baixo no ar (S + F)</td><td>F</td><td>✧</td></tr>
-<tr><td>Escalar paredes (garras)</td><td>encostar na parede no ar, empurrar contra ela e pular</td><td>—</td></tr><tr><td>Super avanço</td><td>segurar L e soltar</td><td>—</td></tr>
-<tr><td>Conversar, ler uma placa, examinar uma relíquia, sentar no banco, abrir a página que acabou de pegar</td><td>W, ↑ ou E</td><td>▲</td></tr><tr><td>Levantar do banco</td><td>andar, pular, golpe ou avanço</td><td>◀ ▶ ⤒</td></tr><tr><td>Mapa</td><td>M</td><td>—</td></tr><tr><td>Poderes</td><td>I (ou Tab, só no Jogo)</td><td>botão Poderes</td></tr><tr><td>Ir para uma área já aberta</td><td>clique no mapa à direita</td><td>Passeio, rolar, Jogo</td></tr></table></div>
+<div class="tw"><table><tr><th>Ação</th><th>Teclado</th><th>Controle</th><th>Toque</th></tr>
+<tr><td>Andar</td><td>A D ou ← →</td><td>analógico ou direcional</td><td>◀ ▶</td></tr><tr><td>Pular</td><td>Espaço ou Z (segure para pular mais alto)</td><td>A (✕)</td><td>⤒</td></tr>
+<tr><td>Salto duplo</td><td>pular de novo no ar</td><td>A no ar</td><td>⤒ no ar</td></tr><tr><td>Golpe</td><td>J ou X</td><td>X (▢)</td><td>✦</td></tr>
+<tr><td>Golpe para cima</td><td>W ou ↑ + golpe</td><td>▲ + X</td><td>▲ + ✦</td></tr><tr><td>Golpe para baixo (quica)</td><td>S ou ↓ + golpe no ar</td><td>▼ + X no ar</td><td>▼ + ✦</td></tr>
+<tr><td>Avanço</td><td>K, C ou Shift</td><td>RT ou RB</td><td>»</td></tr><tr><td>Cura (gasta luz)</td><td>H</td><td>segurar B (◯)</td><td>◉</td></tr><tr><td>Magias: para frente, para cima (W + F), para baixo no ar (S + F)</td><td>F</td><td>tocar B (com ▲ ou ▼)</td><td>✧</td></tr>
+<tr><td>Escalar paredes (garras)</td><td>encostar na parede no ar, empurrar contra ela e pular</td><td>o mesmo, com o analógico e A</td><td>—</td></tr><tr><td>Super avanço</td><td>segurar L e soltar</td><td>segurar LT e soltar</td><td>—</td></tr>
+<tr><td>Conversar, ler uma placa, examinar uma relíquia, sentar no banco, abrir a página que acabou de pegar</td><td>W, ↑ ou E</td><td>▲ ou Y (△)</td><td>▲</td></tr><tr><td>Levantar do banco</td><td>andar, pular, golpe ou avanço</td><td>o mesmo</td><td>◀ ▶ ⤒</td></tr>
+<tr><td>Mapa</td><td>M</td><td>LB ou Back</td><td>—</td></tr><tr><td>Poderes</td><td>I (ou Tab, só no Jogo)</td><td>Start</td><td>botão Poderes</td></tr><tr><td>Fechar um painel, voltar no menu</td><td>Esc</td><td>B</td><td>×</td></tr>
+<tr><td>Ir para uma área já aberta</td><td>clique no mapa à direita</td><td>—</td><td>Passeio, rolar, Jogo</td></tr></table></div>
+<p>Com o controle fora do Jogo, o direcional anda pelo menu do início (ou rola a página), A escolhe e Start entra no modo Jogo. Na abertura, A começa e B pula. Os nomes são os do controle de Xbox; no de PlayStation, A = ✕, B = ◯, X = ▢ e Y = △.</p>
 <ul><li>Cada matéria tem uma <b>placa de pedra</b> no salão (o resumo da área) e as atividades viram <b>páginas soltas</b> pelas salas: encoste para pegar. Um estandarte marca a metade do <b>1º trimestre</b> e a do <b>2º</b>.</li>
 <li>No fim de cada matéria, depois de uma antessala com banco, fica a <b>arena do Guardião</b>, fechada por portões. A saída só abre quando ele cai; cada vitória libera poderes. Começa-se só com o avanço e a cura.</li>
 <li>Há <b>bancos</b> na vila, antes de cada arena e na Trajetória: sentar enche a vida e marca o lugar onde você desperta se cair.</li>
